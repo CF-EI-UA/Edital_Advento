@@ -23,7 +23,7 @@ Para jogar, abre o `Prenda Dia 3.html` no browser. É preciso internet.
 |Mestre Panças|As bifanas correram mal e portanto está explosivo.|
 |Salineira Mariana, Moça Neiis e Mestre Rita|Separam-se em três cobrindo uma maior área (girl power)|
 |Mestre Varela|Chama o glorioso dragão do seu amado clube.|
-|???|Um Deus vindo á terra. A sua aparição requer o chamamento do nome pelo qual é conhecido. Pelos vistos miar enquanto guarda o melhor departamento da UA dá resultado...|
+|???|Um Deus vindo à terra. A sua aparição requer o chamamento do nome pelo qual é conhecido. Pelos vistos miar enquanto guarda o melhor departamento da UA dá resultado...|
 
 ## Porcos
 
