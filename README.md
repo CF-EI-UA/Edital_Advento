@@ -33,6 +33,6 @@ A lista deverá perfazer um total de 39 nomes. Esperamos que, desta vez, não se
 
 ✧ · · · ✧ · · · ✧
 
-*Um curso, uma família Informática*
+*Um curso, uma família, Informática*
 
 O aviso foi dado
