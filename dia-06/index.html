@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistério no DETI — Quem levou a Taça UA?</title>
+<style>
+  :root { --dourado: #f5c518; --vermelho: #c8102e; --verde: #1b6b4a; --papel: #fdfcf8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; color: #fff;
+               font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; }
+  .escondido { display: none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #objetivo { position: absolute; top: 14px; left: 14px; max-width: min(46vw, 420px); padding: 10px 14px;
+              background: rgba(5,8,16,.72); border-left: 3px solid var(--dourado); border-radius: 8px;
+              font-size: .9rem; line-height: 1.35; }
+  #objetivo b { color: var(--dourado); display: block; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 2px; }
+  #contadores { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+  #contadores span { padding: 8px 12px; background: rgba(5,8,16,.72); border-radius: 999px; font-weight: 700; font-size: .9rem; }
+  #sala-atual { position: absolute; top: 60px; right: 14px; padding: 4px 12px; font-size: .8rem; opacity: .8;
+                background: rgba(5,8,16,.5); border-radius: 999px; }
+  #mira { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+          background: rgba(255,255,255,.85); box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+  #aviso-interagir { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%);
+                     padding: 8px 16px; background: rgba(5,8,16,.8); border-radius: 999px; font-weight: 700; white-space: nowrap; }
+  #aviso-interagir kbd, .tecla { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin-right: 6px; border-radius: 5px;
+                                 background: #fff; color: #111; font: 800 .85rem ui-monospace, monospace; text-align: center; }
+  #ajuda-teclas { position: absolute; left: 14px; bottom: 12px; font-size: .78rem; opacity: .7; }
+  #toasts { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .toast { padding: 10px 18px; border-radius: 10px; background: rgba(27,107,74,.95); font-weight: 700;
+           box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: toast 3.6s forwards; }
+  .toast.mau { background: rgba(200,16,46,.95); }
+  @keyframes toast { 0% { opacity: 0; transform: translateY(-10px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  /* ---------- ecrãs (intro, pausa, final, caderno, acusação, teclado) ---------- */
+  .ecra { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; overflow-y: auto;
+          background: radial-gradient(circle at 50% 30%, rgba(20,30,55,.92), rgba(3,5,10,.97)); }
+  .cartao { width: min(680px, 100%); background: var(--papel); color: #222; border-radius: 8px; padding: 30px clamp(20px, 5vw, 46px);
+            border-top: 4px solid var(--verde); border-bottom: 4px solid var(--vermelho); box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  .cartao h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); color: var(--verde); text-align: center; line-height: 1.1; }
+  .cartao h2 { font-size: 1.15rem; color: var(--verde); margin: 18px 0 8px; }
+  .cartao .sub { text-align: center; color: var(--vermelho); font-weight: 700; letter-spacing: .05em; margin: 6px 0 18px; font-size: .95rem; }
+  .cartao p { line-height: 1.55; margin-bottom: 10px; }
+  .cartao ul { margin: 0 0 10px 20px; line-height: 1.6; }
+  .botao { display: inline-block; margin-top: 16px; padding: 13px 26px; border: 0; border-radius: 999px; cursor: pointer;
+           background: var(--vermelho); color: #fff; font: 800 1rem inherit; font-family: inherit; }
+  .botao:hover { filter: brightness(1.1); }
+  .botao.sec { background: #ddd; color: #222; }
+  .centro { text-align: center; }
+  .grelha-teclas { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: .92rem; margin: 6px 0 4px; }
+
+  /* caderno */
+  .pista { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #ccc; }
+  .pista .ico { font-size: 1.6rem; }
+  .pista b { display: block; }
+  .pista small { color: #555; line-height: 1.4; display: block; }
+  .vazio { color: #777; font-style: italic; }
+
+  /* acusação */
+  .suspeitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; margin-top: 12px; }
+  .suspeito { border: 2px solid #ddd; background: #fff; border-radius: 12px; padding: 10px 6px; cursor: pointer; text-align: center;
+              font: 700 .82rem inherit; font-family: inherit; color: #222; line-height: 1.2; }
+  .suspeito:hover { border-color: var(--vermelho); transform: translateY(-2px); }
+  .suspeito img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 6px;
+                  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #ccc; }
+
+  /* teclado da porta */
+  .teclado { background: #1d2230; color: #fff; border-radius: 16px; padding: 22px; width: 280px; text-align: center;
+             box-shadow: 0 30px 90px rgba(0,0,0,.7); border: 2px solid #3a4258; }
+  .visor { background: #0b1a10; color: #3cff8f; font: 800 2rem ui-monospace, monospace; letter-spacing: .35em; padding: 10px;
+           border-radius: 8px; margin: 10px 0 14px; min-height: 1.6em; }
+  .visor.erro { color: #ff4d5e; animation: abanar .4s; }
+  @keyframes abanar { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .teclas button { padding: 14px 0; border: 0; border-radius: 10px; background: #343c52; color: #fff; font: 800 1.2rem inherit; font-family: inherit; cursor: pointer; }
+  .teclas button:hover { background: #46506b; }
+  .teclas .ok { background: var(--verde); } .teclas .apaga { background: #6b2430; }
+  #dica-teclado { min-height: 3em; margin-top: 12px; font-size: .82rem; line-height: 1.4; color: #ffd76a; }
+
+  /* ---------- diálogo ---------- */
+  #dialogo { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(820px, calc(100% - 24px)); z-index: 15;
+             display: flex; gap: 18px; padding: 18px 20px; border-radius: 16px; background: rgba(8,11,22,.94);
+             border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #dialogo img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 3px #fff; }
+  #dialogo .nome { color: var(--dourado); font-weight: 800; letter-spacing: .03em; margin-bottom: 6px; }
+  #dialogo .fala { line-height: 1.5; white-space: pre-line; min-height: 3em; }
+  #dialogo .opcoes { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  #dialogo .opcoes button { text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15);
+                            background: rgba(255,255,255,.06); color: #fff; font: 600 .92rem inherit; font-family: inherit; cursor: pointer; }
+  #dialogo .opcoes button:hover { background: rgba(245,197,24,.18); border-color: var(--dourado); }
+  #dialogo .opcoes button.sair { opacity: .7; }
+
+  /* final */
+  #final .continua { margin: 16px auto 6px; padding: 12px 16px; max-width: 520px; text-align: center; border: 1px dashed rgba(245,197,24,.55); border-radius: 12px; background: rgba(245,197,24,.06); }
+  #final .continua p { margin: 6px 0 10px; }
+  #final .continua .continua-resp { color: #8a1020; }
+  #final .foto-final { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; display: block; margin: 8px auto 14px;
+                       box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--dourado); }
+  .estatisticas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+  .estatisticas div { background: #f0efe8; border-radius: 8px; padding: 10px; text-align: center; font-size: .85rem; }
+  .estatisticas b { display: block; font-size: 1.3rem; color: var(--verde); }
+  .mensagem { border-top: 1px dashed #bbb; margin-top: 16px; padding-top: 16px; text-align: center; font-style: italic; }
+  #confetis { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+
+  /* ---------- atmosfera: vinheta e grão de filme ---------- */
+  #vinheta { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+             background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  #grao { position: fixed; inset: -50%; pointer-events: none; z-index: 3; opacity: .07; mix-blend-mode: overlay;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          animation: grao 0.9s steps(4) infinite; }
+  @keyframes grao { 0% { transform: translate(0,0); } 25% { transform: translate(-3%,2%); } 50% { transform: translate(2%,-3%); } 75% { transform: translate(-2%,-1%); } }
+  body.leve #grao { display: none; }
+
+  /* hora e lanterna */
+  #hora { position: absolute; top: 92px; right: 14px; padding: 4px 12px; font-size: .8rem; font-weight: 700;
+          background: rgba(5,8,16,.5); border-radius: 999px; font-variant-numeric: tabular-nums; }
+
+  /* cartão de ato */
+  #capitulo { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 12; pointer-events: none; text-align: center;
+              text-shadow: 0 4px 30px rgba(0,0,0,.9); opacity: 0; }
+  #capitulo.entra { animation: capEntra 1s forwards; }
+  #capitulo.sai { animation: capSai .9s forwards; }
+  @keyframes capEntra { from { opacity: 0; letter-spacing: .5em; } to { opacity: 1; letter-spacing: .02em; } }
+  @keyframes capSai { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
+  #cap-ato { color: var(--dourado); font-weight: 800; letter-spacing: .35em; text-transform: uppercase; font-size: .95rem; }
+  #cap-titulo { font-size: clamp(2.2rem, 6vw, 3.8rem); font-weight: 900; line-height: 1.05; margin: 6px 0; font-family: Georgia, "Times New Roman", serif; }
+  #cap-hora { font-weight: 700; opacity: .85; }
+  #cap-texto { margin-top: 10px; max-width: 560px; font-size: 1.05rem; opacity: .9; }
+
+  /* surpresa */
+  #surpresa { position: fixed; left: 50%; top: 40%; transform: translate(-50%,-50%); z-index: 14; pointer-events: none; text-align: center; white-space: nowrap; }
+  #surpresa.sussurro { font: italic 600 1.6rem Georgia, serif; opacity: .8; animation: sussurro 1.6s; }
+  #surpresa.grito { font: 900 clamp(3rem, 11vw, 8rem) Inter, system-ui, sans-serif; color: #fff;
+                    text-shadow: 0 0 30px rgba(245,197,24,.9), 0 8px 0 var(--vermelho); animation: grito 0.7s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes sussurro { from { opacity: 0; } to { opacity: .8; } }
+  @keyframes grito { from { transform: translate(-50%,-50%) scale(.2); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+
+  /* mostrar pistas nos diálogos */
+  .grelha-pistas { display: flex; flex-wrap: wrap; gap: 6px; max-height: 34vh; overflow-y: auto; }
+  #dialogo .opcoes .grelha-pistas button.chip { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; font-size: .84rem; }
+  #dialogo .opcoes .grelha-pistas button.chip span { margin-right: 5px; }
+  #dialogo .opcoes .grelha-pistas button.chip.vista { opacity: .55; }
+  #dialogo .opcoes button.mostrar { border-color: rgba(245,197,24,.5); color: #ffe38a; }
+
+  /* dedução */
+  .cartao.larga { width: min(860px, 100%); }
+  .ded-topo { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: #777; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  #ded-progresso { display: flex; gap: 6px; }
+  #ded-progresso span { width: 26px; height: 6px; border-radius: 3px; background: #ddd; }
+  #ded-progresso span.atual { background: var(--dourado); }
+  #ded-progresso span.feito { background: var(--verde); }
+  .fala-juiz { display: flex; gap: 14px; align-items: flex-start; margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; background: #f0efe8; }
+  .fala-juiz img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 3px #fff; }
+  .fala-juiz p { white-space: pre-line; margin: 0; line-height: 1.45; font-size: .95rem; }
+  .fala-juiz.mau { background: #fde4e7; } .fala-juiz.bom { background: #e2f3ea; } .fala-juiz.pergunta { background: #fff4cf; }
+  .respostas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .resposta { display: flex; gap: 10px; align-items: center; text-align: left; border: 2px solid #ddd; background: #fff; border-radius: 12px; padding: 12px;
+              cursor: pointer; font: 700 .92rem inherit; font-family: inherit; color: #222; }
+  .resposta:hover, .prova:hover { border-color: var(--vermelho); transform: translateY(-2px); }
+  .resposta .ico, .prova .ico { font-size: 1.5rem; }
+  .provas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; max-height: 42vh; overflow-y: auto; }
+  .prova { display: flex; gap: 8px; align-items: center; text-align: left; border: 2px solid #ddd; background: #fff; border-radius: 10px; padding: 8px 10px;
+           cursor: pointer; font: 600 .84rem inherit; font-family: inherit; color: #222; }
+  .abanar { animation: abanar .4s; }
+
+  /* quadro elétrico */
+  .quadro { background: #c9ccd1; color: #1a1a1a; border-radius: 10px; padding: 22px; width: min(560px, 100%); border: 6px solid #9da2a8;
+            box-shadow: inset 0 0 0 2px #e6e8eb, 0 30px 90px rgba(0,0,0,.7); }
+  .quadro h1 { font-size: 1.2rem; margin-bottom: 6px; }
+  .quadro .ajuda { font-size: .85rem; color: #333; margin-bottom: 12px; line-height: 1.4; }
+  #quadro-lista { display: flex; flex-direction: column; gap: 6px; }
+  .disj { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; border: 0;
+          background: #eceef0; cursor: pointer; font: 600 .9rem inherit; font-family: inherit; color: #222; text-align: left; }
+  .disj:hover { background: #fff; }
+  .disj.geral { background: #2b2f36; color: #fff; }
+  .disj .alav { width: 40px; height: 22px; border-radius: 4px; background: #555; position: relative; }
+  .disj .alav::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 3px; background: #ddd; transition: left .15s; }
+  .disj.on .alav { background: var(--verde); } .disj.on .alav::after { left: 21px; }
+  .disj small { font-variant-numeric: tabular-nums; color: #555; } .disj.geral small { color: #bbb; }
+  .disj small.alto, #quadro-total b.alto { color: #c8102e; font-weight: 800; }
+  #quadro-total { margin-top: 12px; font-size: .9rem; }
+  #quadro-msg { min-height: 2.6em; margin-top: 8px; font-weight: 700; font-size: .9rem; color: #1b6b4a; }
+  #quadro-msg.mau { color: #c8102e; animation: abanar .4s; }
+
+  /* escolha dos gráficos */
+  .escolha-graficos { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 18px 0 4px; }
+  .escolha-graficos > span { font-weight: 800; color: var(--verde); margin-right: 4px; }
+  .escolha-graficos button { padding: 10px 16px; border-radius: 10px; border: 2px solid #ccc; background: #fff; cursor: pointer;
+                             font: 700 .95rem inherit; font-family: inherit; color: #222; text-align: left; line-height: 1.2; }
+  .escolha-graficos button small { display: block; font-weight: 500; font-size: .75rem; color: #666; }
+  .escolha-graficos button.ativo { border-color: var(--verde); background: #e2f3ea; box-shadow: 0 0 0 2px var(--verde) inset; }
+  .nota-graficos { text-align: center; font-size: .85rem; color: #555; margin-top: 6px; }
+
+  .sens-linha { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: .88rem; margin-top: 10px; color: #333; flex-wrap: wrap; }
+  .sens-linha input { width: 180px; accent-color: var(--verde); }
+  .sens-valor { font-weight: 800; min-width: 3em; }
+  .dica-touchpad { background: #fff6d6; border-radius: 8px; padding: 10px 12px; font-size: .86rem; line-height: 1.45; margin-top: 10px; }
+
+  @media (min-width: 760px) {
+    #intro .cartao { width: min(900px, 100%); }
+    #intro .grelha-teclas { grid-template-columns: auto 1fr auto 1fr; font-size: .86rem; }
+    #intro .cartao { padding: 20px 34px; }
+    #intro .cartao p { line-height: 1.42; margin-bottom: 7px; font-size: .95rem; }
+    #intro .cartao h2 { margin: 10px 0 6px; }
+    #intro .dica-touchpad { padding: 7px 10px; font-size: .82rem; }
+    #intro .escolha-graficos { margin: 10px 0 2px; }
+    #intro .botao { margin-top: 8px; }
+  }
+
+  /* o último enigma (git log) */
+  #guia .cartao { width: min(820px, 100%); }
+  #guia-intro { margin: 10px 0 14px; line-height: 1.5; }
+  #guia-caminhos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { #guia-caminhos { grid-template-columns: 1fr; } }
+  .caminho { background: #f0efe8; border-radius: 12px; padding: 12px 14px; }
+  .caminho h3 { font-size: 1rem; margin-bottom: 8px; color: var(--verde); }
+  .caminho ol { padding-left: 20px; font-size: .9rem; line-height: 1.5; }
+  .caminho li { margin-bottom: 6px; }
+  #guia code, .caminho code { background: #1d2230; color: #e6edf3; padding: 1px 6px; border-radius: 5px; font-size: .82rem; word-break: break-all; }
+  #guia-nota { margin-top: 12px; font-weight: 700; text-align: center; }
+  #botao-guia-teclado { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div id="vinheta"></div><div id="grao"></div>
+<div id="capitulo" class="escondido"><div id="cap-ato"></div><div id="cap-titulo"></div><div id="cap-hora"></div><div id="cap-texto"></div></div>
+<div id="surpresa" class="escondido"></div>
+<div id="hud" class="escondido">
+  <div id="objetivo"><b>Objetivo</b><span id="objetivo-texto"></span></div>
+  <div id="contadores"><span id="cont-pistas">🔎 0</span><span id="cont-flexoes">💪 F0</span><span id="cont-lanterna" class="escondido">🔦 L</span><span id="cont-som">🔊</span></div>
+  <div id="sala-atual"></div>
+  <div id="hora"></div>
+  <div id="mira"></div>
+  <div id="aviso-interagir" class="escondido"></div>
+  <div id="toasts"></div>
+  <div id="ajuda-teclas">WASD mover · Rato olhar · <b>E</b> interagir · <b>C</b> caderno · <b>L</b> lanterna · <b>X</b> andar sozinho · <b>2 dedos</b> andar · <b>M</b> som · <b>G</b> gráficos · <b>Esc</b> pausa</div>
+</div>
+
+<div id="dialogo" class="escondido">
+  <img id="dialogo-foto" alt="">
+  <div style="flex:1;min-width:0">
+    <div class="nome" id="dialogo-nome"></div>
+    <div class="fala" id="dialogo-fala"></div>
+    <div class="opcoes" id="dialogo-opcoes"></div>
+  </div>
+</div>
+
+<div id="intro" class="ecra">
+  <div class="cartao">
+    <h1 id="intro-titulo"></h1>
+    <div class="sub" id="intro-sub"></div>
+    <div id="intro-texto"></div>
+    <h2>Como jogar</h2>
+    <div class="grelha-teclas">
+      <span class="tecla">W A S D</span><span>andar (Shift para correr)</span>
+      <span class="tecla">Rato</span><span>olhar à volta (clica no jogo para prender o cursor; <b>Esc</b> solta-o)</span>
+      <span class="tecla">← → / Q R</span><span>rodar só com o teclado (sem rato)</span>
+      <span class="tecla">X</span><span>andar sozinho para a frente (X ou S para parar)</span>
+      <span class="tecla">E / clique</span><span>falar com alguém / apanhar uma pista</span>
+      <span class="tecla">1-9</span><span>escolher uma resposta nos diálogos</span>
+      <span class="tecla">C</span><span>abrir o caderno de detetive</span>
+      <span class="tecla">📓</span><span>nas conversas, mostra pistas do caderno aos Trajados</span>
+      <span class="tecla">L</span><span>lanterna do telemóvel</span>
+      <span class="tecla">M</span><span>ligar / desligar o som</span>
+      <span class="tecla">G</span><span>gráficos: alta qualidade / modo leve (se o computador for lento)</span>
+    </div>
+    <p id="aviso-telemovel" class="escondido" style="color:#c8102e;font-weight:700;margin-top:10px">Este jogo precisa de teclado e rato: abre-o num computador.</p>
+    <div class="dica-touchpad">💻 <b>Só com o touchpad:</b> 1 dedo olha, <b>2 dedos</b> para cima/baixo anda, tocar fala ou apanha pistas. Com teclado: <b>X</b> anda sozinho enquanto viras com o touchpad.</div>
+    <label class="sens-linha">Sensibilidade do rato / touchpad <input type="range" class="sens" min="0.3" max="3" step="0.1" value="1"> <span class="sens-valor">1.0×</span></label>
+    <label class="sens-linha">🎵 Volume da música <input type="range" class="vol-musica" min="0" max="1" step="0.05" value="0.5"> <span class="vol-musica-valor">50%</span></label>
+    <label class="sens-linha">🔊 Volume dos efeitos <input type="range" class="vol-efeitos" min="0" max="1" step="0.05" value="1"> <span class="vol-efeitos-valor">100%</span></label>
+    <div class="escolha-graficos"><span>Gráficos:</span>
+      <button data-grafico="alto">🎨 Alta qualidade<small>computadores com placa gráfica</small></button>
+      <button data-grafico="leve">⚡ Leve<small>portáteis mais fracos</small></button>
+    </div>
+    <p class="nota-graficos">Se o jogo estiver lento ou aos soluços, escolhe <b>Leve</b>. Podes trocar a qualquer momento com a tecla <b>G</b>.</p>
+    <div class="centro"><button class="botao" id="botao-comecar">🔎 Começar a investigação</button></div>
+  </div>
+</div>
+
+<div id="pausa" class="ecra escondido">
+  <div class="cartao centro">
+    <h1>Pausa</h1>
+    <p class="sub">A Taça continua desaparecida…</p>
+    <div class="escolha-graficos"><span>Gráficos:</span>
+      <button data-grafico="alto">🎨 Alta qualidade</button>
+      <button data-grafico="leve">⚡ Leve</button>
+    </div>
+    <label class="sens-linha">Sensibilidade do rato / touchpad <input type="range" class="sens" min="0.3" max="3" step="0.1" value="1"> <span class="sens-valor">1.0×</span></label>
+    <label class="sens-linha">🎵 Volume da música <input type="range" class="vol-musica" min="0" max="1" step="0.05" value="0.5"> <span class="vol-musica-valor">50%</span></label>
+    <label class="sens-linha">🔊 Volume dos efeitos <input type="range" class="vol-efeitos" min="0" max="1" step="0.05" value="1"> <span class="vol-efeitos-valor">100%</span></label>
+    <button class="botao" id="botao-continuar">Continuar</button>
+  </div>
+</div>
+
+<div id="caderno" class="ecra escondido">
+  <div class="cartao">
+    <h1>📓 Caderno de Detetive</h1>
+    <div class="sub" id="caderno-sub"></div>
+    <div id="caderno-lista"></div>
+    <div class="centro"><button class="botao sec" id="botao-fechar-caderno">Fechar (C)</button></div>
+  </div>
+</div>
+
+<div id="acusacao" class="ecra escondido">
+  <div class="cartao larga">
+    <div class="ded-topo"><span>⚖️ A dedução · <span id="ded-passo"></span></span><div id="ded-progresso"></div></div>
+    <h1 id="ded-titulo" style="margin-top:10px"></h1>
+    <div class="sub" id="ded-sub"></div>
+    <div class="fala-juiz" id="ded-fala-caixa"><img id="ded-foto" alt=""><p id="ded-fala"></p></div>
+    <div id="lista-suspeitos"></div>
+    <div class="centro"><button class="botao sec" id="botao-cancelar-acusacao">Ainda não tenho a certeza (Esc)</button></div>
+  </div>
+</div>
+
+<div id="guia" class="ecra escondido">
+  <div class="cartao">
+    <h1 id="guia-titulo"></h1>
+    <div id="guia-intro"></div>
+    <div id="guia-caminhos"></div>
+    <div id="guia-nota"></div>
+    <div class="centro"><button class="botao" id="botao-fechar-guia">Percebi! (Esc)</button></div>
+  </div>
+</div>
+
+<div id="quadro" class="ecra escondido">
+  <div class="quadro">
+    <h1 id="quadro-titulo"></h1>
+    <div id="quadro-lista"></div>
+    <div id="quadro-total"></div>
+    <div id="quadro-msg"></div>
+    <div class="centro"><button class="botao sec" id="botao-fechar-quadro" style="margin-top:8px">Fechar (Esc)</button></div>
+  </div>
+</div>
+
+<div id="teclado" class="ecra escondido">
+  <div class="teclado">
+    <div style="font-weight:800;letter-spacing:.1em">🔒 SALA DOS SERVIDORES</div>
+    <div class="visor" id="visor"></div>
+    <div class="teclas" id="teclas"></div>
+    <div id="dica-teclado"></div>
+    <button class="botao sec escondido" id="botao-guia-teclado">❓</button> <button class="botao sec" id="botao-fechar-teclado" style="margin-top:8px;padding:8px 18px">Voltar</button>
+  </div>
+</div>
+
+<div id="final" class="ecra escondido">
+  <div class="cartao">
+    <h1 id="final-titulo"></h1>
+    <div class="sub" id="final-sub"></div>
+    <img class="foto-final" id="final-foto" alt="">
+    <div id="final-texto"></div>
+    <div class="estatisticas" id="final-stats"></div>
+    <div class="mensagem" id="final-mensagem"></div>
+    <div class="continua escondido" id="final-continua"></div>
+    <div class="centro"><button class="botao" id="botao-festa">🎉 Voltar à festa</button> <button class="botao sec" onclick="location.reload()">↺ Jogar outra vez</button></div>
+  </div>
+</div>
+<canvas id="confetis" class="escondido"></canvas>
+
+<script src="lib/three.min.js"></script>
+<script src="js/fotos.js"></script>
+<script src="js/historia.js"></script>
+<script src="js/motor.js"></script>
+</body>
+</html>
