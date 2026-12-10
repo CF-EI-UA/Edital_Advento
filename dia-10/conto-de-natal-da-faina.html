@@ -1,0 +1,104 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>Um Conto de Natal da Faina</title>
+<meta name="claude:search" content="Livro animado de Natal em português, com um poema em páginas que se viram e ilustrações desenhadas em estilo 2D. Tem neve, personagens de traje académico, um pinguim e um concurso de toques.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);--night:#1c2c4c;--paper:#fbf3e0;--ink:#33231c;--berry:#8e2f35;--pine:#2f6b4f;--glow:#ffd77a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--night:#0f1930;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--night);font-family:'EB Garamond',Georgia,serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px}
+#book{position:relative;width:min(1000px,100%);background:var(--berry);padding:10px;border-radius:8px 16px 16px 8px;perspective:1800px}
+#spread{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);color:var(--ink)}
+#art svg{display:block;width:100%;height:auto}
+#txt{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 18px;font-size:clamp(16px,2vw,21px);line-height:1.55;box-shadow:inset 18px 0 22px -18px #0006}
+#txt p{margin:0 0 14px}h1{font:700 2.2em/1.2 Kalam,cursive;color:var(--berry);margin:0}#n{font-size:.8em;opacity:.6}
+#leaf{position:absolute;top:10px;bottom:10px;left:50%;right:10px;background:var(--paper);transform-origin:left;box-shadow:0 0 30px #0007;visibility:hidden;backface-visibility:visible}
+nav{display:flex;gap:10px}button{font:700 16px Kalam,cursive;padding:8px 18px;border:0;border-radius:20px;background:var(--paper);color:#33231c;cursor:pointer}button:disabled{opacity:.4}button:focus-visible{outline:3px solid var(--glow)}
+@media(max-width:700px){#spread{grid-template-columns:1fr}#leaf{left:10px}#txt{min-height:260px;box-shadow:none}}
+.bob{animation:bob 3s ease-in-out infinite}.ball{animation:ball .9s cubic-bezier(.3,0,.6,1) infinite alternate}.snow{animation:fall linear infinite}.tw{animation:tw 1.6s infinite alternate}.blink{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{translate:0 -4px}}@keyframes ball{to{translate:0 -42px}}@keyframes fall{from{translate:0 -420px}to{translate:12px 420px}}@keyframes tw{to{opacity:.3}}@keyframes blink{0%,95%,100%{scale:1 1}97%{scale:1 .1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="book"><div id="spread"><div id="art"></div><div id="txt" aria-live="polite"></div></div><div id="leaf"></div></div>
+<nav><button id="prev">Anterior</button><button id="auto">Ler sozinho</button><button id="next">Virar página</button></nav>
+<script>
+const T=[[["Já estamos em Dezembro", "Está a chegar o Natal", "Então achámos bem relembrar", "Este semestre especial"], ["A assinalar o final do verão,", "Cheios de dúvidas e ambições", "Chegam perdidos a Aveiro", "Os novos aluviões"]], [["Desorientados na universidade", "e confusos com novas rotinas", "precisavam de quem os orientasse", "Nesta cidade das salinas"], ["E é aqui que entra", "Da faina a melhor Comissão", "Representada é claro", "Pelo Mestre Roldão"]], [["Mestre Varela e o Mestre Panças,", "O Mestre Machado e a Mestre Rita", "Fazem também parte", "Da nossa CF favorita"]], [["Marnoto Barreira e Salineira Mariana,", "Com a voz mais icónica que há,", "e claro o Marnoto Sid", "Conhecido como Marnoto Taça UA"], ["E para terminar a Comissão", "Moça Neiis, sempre astuta", "Não podemos esquecer o Moço Calix", "E claro o Moço Xuta!"]], [["Mas não é qualquer um que segue em frente", "isso ninguém ache", "Já dizia o sagrado livro", "Nem tudo o que vem à rede é praxe"], ["Tantas fainas aconteceram", "e o batismo já passou", "e até o Tux", "da caixa se libertou."], ["E estando assim relembrada", "A nossa Faina notória", "Vamos seguir em frente,", "Vamos contar uma história"]], [["Num belo dia de sol,", "uma incrível ideia surgiu", "a um trajado dotado de anzol", "e a outros membros o Moço Xuta pediu:"], ["-​", "Caros membros da comissão", "de faina deste grandioso curso", "sugiro fazermos uma primeira edição"], ["de toques um concurso"]], [["Começou no Moço Xuta,", "com técnica absoluta", "Para o Moço Cálix passou,", "que sem dúvida arrasou"], ["Chegou a vez da Moça Neiis,", "que tentou, tentou e conseguiu seis"]], [["O Marnoto Sid, com a estimada Taça UA", "fez a melhor performance que há", "Passou para a Salineira Mariana,", "com skills muito acima da mediana"], ["E quando foi o Marnoto Barreira,", "foi de forma veramente guerreira"]], [["Depois para a Mestre Rita,", "cuja habilidade como gloriosa é descrita", "Passou para o Mestre Machado,", "que de táticas estava apetrechado"], ["E o Mestre Panças,", "ao CR7 tem semelhanças"]], [["O Mestre Varela do seu clube interiorizou", "o dragão que força lhe proporcionou", "Por fim, chegou a vez do Mestre Roldão", "Que impressionou todo o aluvião"]], [["O concurso não teve vencedores", "porque a verdadeira vitória", "foi o convívio entre jogadores", "e é essa a moral da história"]], [["Foi assim que aconteceu", "um milagre de Natal", "E foi criado um BE", "muito especial"], ["Toda a gente sabe", "Que EI joga bonito", "Mas não é só isso que importa", "É o convívio e o espírito"]], [["Hoje vamos sair,", "Aproveitem a noite até ao fim", "Mas por favor cuidado", "Não acabem como o Martim."]], [["E assim chega ao fim", "Esta história carismática", "Levem isto no coração:", "Um Curso, uma Família, Informática."]]];
+const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,a='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`,R=(x,y,w,h,f,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a}/>`,Tx=(x,y,t,s=13,f='#33231c')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="middle" font-family="Kalam,cursive" font-weight="700">${t}</text>`;
+const L='stroke="#3a241d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+// n: nome, s: pele, h: cabelo, y: penteado, e: olhos, g: óculos, b: barba, w: largura do rosto
+const K={
+xuta:{n:'Moço Xuta',s:'#d9a077',h:'#221815',y:'curly',e:'#3d2418',b:'short',w:25},
+varela:{n:'Mestre Varela',s:'#eab58f',h:'#2a1c16',y:'short',e:'#4a2f1d',g:'square',w:25,big:1},
+sid:{n:'Marnoto Sid',s:'#e8b08a',h:'#3a261b',y:'curly',e:'#7a7a3c',b:'goatee',w:26},
+roldao:{n:'Mestre Roldão',s:'#e6ac88',h:'#251a17',y:'swept',e:'#4a2f1d',g:'thin',b:'goatee',w:25},
+rita:{n:'Mestre Rita',s:'#ecbb98',h:'#553526',y:'wavy',e:'#5b3a22',g:'square',ear:1,w:24},
+pancas:{n:'Mestre Panças',s:'#e9b18c',h:'#4b3122',y:'medium',e:'#4a3222',b:'short',w:27,big:1},
+neiis:{n:'Moça Neiis',s:'#d89f78',h:'#1d1412',y:'long',e:'#3d2418',w:24,big:1},
+mariana:{n:'Salineira Mariana',s:'#efc3a3',h:'#7a553a',y:'long',e:'#5b4028',w:23},
+machado:{n:'Mestre Machado',s:'#d79d74',h:'#241915',y:'swept',e:'#3d2418',g:'round',b:'stache',w:24},
+calix:{n:'Moço Calix',s:'#e2a984',h:'#6d5e55',y:'short',e:'#55606a',b:'short',w:23},
+barreira:{n:'Marnoto Barreira',s:'#f0bd9c',h:'#b8924f',y:'spiky',e:'#4d3524',w:24}};
+function head(k){const c=K[k],w=c.w,H=c.h;let back='',top='';
+if(c.y=='long')back=P(`M${-w-7} 36Q${-w-9} -40 0 -40Q${w+9} -40 ${w+7} 36Q0 48 ${-w-7} 36Z`,H,L);
+if(c.y=='wavy')back=P(`M${-w-8} 38q-8-12 1-22q-9-14 1-26Q${-w} -42 0 -41Q${w} -42 ${w+6} -10q10 12 1 26q9 10-1 22Q0 50 ${-w-8} 38Z`,H,L);
+if(c.y=='long'||c.y=='wavy')top=P(`M0 -32Q${-w} -30 ${-w+1} 8Q${-w-8} -8 ${-w-3} -22Q-18 -42 0 -39Q18 -42 ${w+3} -22Q${w+8} -8 ${w-1} 8Q${w} -30 0 -32Z`,H,L);
+if(c.y=='short')top=P(`M${-w} -6Q${-w-4} -40 0 -39Q${w+4} -40 ${w} -6Q${w-4} -23 12 -23Q-6 -18 ${-w+6} -22Z`,H,L);
+if(c.y=='swept')top=P(`M${-w} -4Q${-w-7} -38 -6 -42Q22 -50 ${w+3} -26L${w} -3Q${w-4} -22 14 -24Q0 -16 ${-w+5} -17Z`,H,L);
+if(c.y=='medium')top=P(`M${-w-3} 6Q${-w-9} -40 0 -42Q${w+9} -40 ${w+3} 6Q${w-3} -22 4 -27Q-2 -16 ${-w+4} -10Z`,H,L);
+if(c.y=='spiky')top=P(`M${-w} -8L${-w+1} -32L-15 -31L-13 -45L-3 -37L5 -50L11 -38L22 -45L20 -32L${w} -24L${w} -8Q${w-5} -23 8 -24Q-10 -20 ${-w} -8Z`,H,L);
+if(c.y=='curly'){for(const[x,y,r]of[[-22,-17,10],[-17,-29,11],[-4,-35,12],[11,-33,12],[22,-23,10],[-8,-23,9],[7,-22,9],[25,-10,6],[-25,-6,6]])top+=C(x,y,r,H,L);for(const[x,y]of[[-16,-30],[0,-34],[14,-29],[-5,-23]])top+=P(`M${x-4} ${y}q4-6 8 0`,'none','stroke="#fff4" stroke-width="1.5"')}
+const eye=x=>`<g class="blink"><ellipse cx="${x}" cy="1" rx="5.6" ry="${c.big?5:4.6}" fill="#fff"/>${C(x,1.4,3.6,c.e)}${C(x,1.4,1.7,'#150c08')}${C(x+1.3,0,1.2,'#fff')}</g>`+P(`M${x-6.5} -2Q${x} -7 ${x+6.5} -2`,'none',L);
+let f=back+C(-w,3,6,c.s,L)+C(w,3,6,c.s,L)+P(`M${-w} -8Q${-w} -34 0 -34Q${w} -34 ${w} -8Q${w} 16 ${w*.45} 27Q0 36 ${-w*.45} 27Q${-w} 16 ${-w} -8Z`,c.s,L)+P(`M${w-7} -5Q${w-2} 16 8 29Q${w} 20 ${w} -2Z`,'#9a4a3022');
+if(c.b=='short')f+=P(`M${-w+2} 8Q-14 20-8 15Q0 12 8 15Q14 20 ${w-2} 8Q${w-4} 26 0 32Q${-w+4} 26 ${-w+2} 8Z`,H,'opacity=".3"');
+f+=eye(-11)+eye(11)+P('M-18-9Q-12-13-4-9M4-9Q12-13 18-9','none',`stroke="${H}" stroke-width="3" stroke-linecap="round"`)+P('M1 4Q4 11 1 13L-2 13','none','stroke="#9c5f45" stroke-width="1.5" stroke-linecap="round"')+P('M-8 19Q0 22 8 19Q0 29-8 19Z','#fff',L)+C(-17,12,4,'#e8716055')+C(17,12,4,'#e8716055');
+if(c.b=='stache'||c.b=='goatee')f+=P('M-10 18Q-3 13 0 16Q3 13 10 18Q3 17 0 18Q-3 17-10 18Z',H);
+if(c.b=='goatee')f+=P('M-8 27Q0 29 8 27Q4 34 0 34Q-4 34-8 27Z',H);
+f+=top;
+if(c.g){const s='fill="#dff1ff22" stroke="#2b2b33" stroke-width="'+(c.g=='thin'?1.2:2)+'"';f+=(c.g=='round'?C(-11,1,8.5,'none',s)+C(11,1,8.5,'none',s):`<rect x="-20" y="-6" width="17" height="14" rx="5" ${s}/><rect x="3" y="-6" width="17" height="14" rx="5" ${s}/>`)+P(`M-3 0q3-3 6 0M-20-1L${-w} 0M20-1L${w} 0`,'none',s)}
+if(c.ear)f+=C(-w,13,4,'none','stroke="#d9a62e" stroke-width="1.8"')+C(w,13,4,'none','stroke="#d9a62e" stroke-width="1.8"');
+return f}
+// personagem de traje; (x,y) são os pés
+function who(k,x,y,s=1,o={}){const c=K[k];let g=P('M-22 36Q-38 70-34 108L34 108Q38 70 22 36Z','#17151c',L)+R(-15,92,11,34,'#211e28',L)+R(4,92,11,34,'#211e28',L)+P('M-17 126h15v6h-19zM2 126h15l4 6H2z','#0c0b10')+P('M-19 36Q0 30 19 36L21 94H-21Z','#26232e',L)+R(-6,24,12,14,c.s)+P('M-10 34L0 62L10 34Z','#fff',L)+P('M-3 36h6l2 22-5 6-5-6z','#0c0b10')+P(o.up?'M-18 40L-40 12M18 40L40 12':'M-19 40L-28 74M19 40L28 74','none','stroke="#26232e" stroke-width="10" stroke-linecap="round"')+(o.up?C(-41,10,5,c.s,L)+C(41,10,5,c.s,L):C(-28,78,5,c.s,L)+C(28,78,5,c.s,L));
+if(o.pin||c.n.startsWith('Mestre'))g+=P('M13 45v9q0 4-4 4t-4-4l3 2','none','stroke="#ffd15c" stroke-width="2" stroke-linecap="round"');
+if(o.seven)g+=Tx(12,80,'7',18,'#ffd15c');
+return `<g transform="translate(${x} ${y-132*s}) scale(${s})"><ellipse cy="132" rx="32" ry="6" fill="#0002"/><g class="bob" style="animation-delay:-${x%7*.4}s">${g}${head(k)}</g></g>`+(o.no?'':R(x-c.n.length*3.1-4,y+3,c.n.length*6.2+8,15,'#fbf3e0','rx="7" opacity=".92"')+Tx(x,y+14,c.n,11))}
+function tux(x,y,s=1){return `<g transform="translate(${x} ${y}) scale(${s})"><g class="bob">${P('M-16-4l-14 8h20zM16-4l14 8H10z','#f29b2f',L)}<ellipse cy="-36" rx="29" ry="38" fill="#232733" ${L}/>${C(0,-76,23,'#232733',L)}<ellipse cx="-8" cy="-77" rx="9" ry="11" fill="#fff"/><ellipse cx="8" cy="-77" rx="9" ry="11" fill="#fff"/>${C(-7,-76,4,'#111')}${C(7,-76,4,'#111')}${C(-6,-78,1.4,'#fff')}${C(8,-78,1.4,'#fff')}${P('M-13-67Q0-74 13-67Q6-57 0-56Q-6-57-13-67Z','#f7a52f',L)}${P('M-11-66Q0-63 11-66','none',L)}${P('M-26-54Q0-45 26-54L40-30L29-24L27-34Q31-8 22-5Q0 3-22-5Q-31-8-27-34L-29-24L-40-30Z','#2f8a55',L)}${Tx(0,-29,'Eng.',11,'#fff')}${Tx(0,-17,'Informática',9.5,'#fff')}</g></g>`}
+const ball=(x,y,d=0)=>`<g class="ball" style="animation-delay:-${d}s">${C(x,y,10,'#fff',L)}${P(`M${x} ${y-4}l4 3-2 5h-4l-2-5z`,'#222')}</g>`;
+function sky(a,b,g){return `<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`+R(0,0,400,440,'url(#sk)')+P('M0 300Q90 275 200 292T400 285V440H0Z',g)}
+const night=()=>{let s=sky('#16234a','#5a6ca8','#e8eefb')+C(335,60,26,'#fff3c4');for(let i=0;i<26;i++)s+=C(i*97%400,i*53%210,1.5,'#fff','class="tw"');return s};
+const day=()=>sky('#8fd0ef','#ffe9bd','#cfe0a8')+C(330,70,34,'#ffd45c');
+const tree=(x,y,s=1)=>{let g=R(-8,-18,16,20,'#7a4b2a',L);for(const[w,h]of[[60,-14],[48,-54],[35,-92]])g+=P(`M${-w} ${h}L0 ${h-62}L${w} ${h}Q0 ${h+14} ${-w} ${h}Z`,'#2f6b4f',L);[[-30,-28],[18,-24],[-12,-60],[22,-66],[0,-100],[-8,-130],[38,-18]].forEach(([a,b],i)=>g+=C(a,b,5,['#e5484d','#ffd15c','#6ec1ff'][i%3],'class="tw"'));return `<g transform="translate(${x} ${y}) scale(${s})">${g}${P('M0-170l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z','#ffd15c',L)}</g>`};
+function aveiro(){let s='';['#e8a13c','#4f86b8','#d9615a','#f3e3b5','#5fa58a','#e8c14c'].forEach((c,i)=>{const x=i*68-4,y=120+i%3*18;s+=R(x,y,66,240-y,c,L)+P(`M${x} ${y}l33-30 33 30z`,'#b8503f',L)+R(x+12,y+18,15,22,'#fff',L)+R(x+40,y+18,15,22,'#fff',L)});return s+R(0,240,400,60,'#4d9bc0')+P('M20 252Q40 292 110 288H250Q310 284 330 225Q300 262 270 264H80Q45 266 20 252Z','#f4d35e',L)+P('M80 270H260','none','stroke="#c8453c" stroke-width="7"')}
+const salt=()=>[40,120,300,370].map((x,i)=>P(`M${x-38} ${292+i%2*6}Q${x} ${210+i%2*20} ${x+38} ${292+i%2*6}Z`,'#fff',L)).join('');
+const crowd=(ks,y,s,o={})=>ks.map((k,i)=>who(k,400/ks.length*(i+.5),y,s,o)).join('');
+const all=Object.keys(K),group=(s=.62,o={no:1})=>crowd(all.slice(0,6),290,s,o)+crowd(all.slice(6),385,s*1.08,o);
+const S=[
+()=>night()+tree(200,330,1.25)+tux(90,350)+tux(90,350,0)+R(270,300,50,45,'#c8453c',L)+R(290,300,10,45,'#ffd15c'),
+()=>day()+aveiro()+[[60,'#d9615a'],[200,'#4f86b8'],[340,'#5fa58a']].map(([x,c])=>{return R(x-22,350,44,32,c,L+' rx="5"')+P(`M${x-8} 350v-8h16v8`,'none',L)+Tx(x,330,'?',34,'#8e2f35')}).join('')+Tx(200,45,'Aveiro, Setembro',22),
+()=>day()+salt()+who('roldao',200,375,1.5,{up:1})+Tx(200,45,'A melhor Comissão',24),
+()=>day()+salt()+crowd(['varela','pancas'],255,.8)+crowd(['machado','rita'],385,.9),
+()=>day()+salt()+crowd(['barreira','mariana','sid'],240,.75)+crowd(['neiis','calix','xuta'],385,.85)+Tx(262,170,'♪',30),
+()=>night()+tree(80,320,.8)+tux(230,320,1.2)+P('M160 290H300L288 380H172Z','#c9975c',L)+P('M160 290l-30-28 40-8 22 36zM300 290l30-28-40-8-22 36z','#dcae72',L)+Tx(230,345,'caixa',18),
+()=>day()+who('xuta',110,360,1.35,{up:1})+who('roldao',300,360,1.2,{pin:1})+ball(205,330)+R(120,35,200,52,'#fff',L+' rx="22"')+Tx(220,67,'Concurso de toques!',18),
+()=>day()+crowd(['xuta','calix','neiis'],345,1)+ball(95,325)+ball(228,325,.3)+ball(362,325,.6)+Tx(335,110,'6!',46,'#8e2f35'),
+()=>day()+salt()+crowd(['sid','mariana','barreira'],345,1)+P('M25 150h40q0 36-20 38q-20-2-20-38M45 188v14m-14 0h28','#ffd15c',L)+Tx(45,172,'UA',14)+ball(100,325)+ball(228,325,.4)+ball(362,325,.7)+Tx(200,150,'♪ ♫',34),
+()=>day()+crowd(['rita','machado','pancas'],345,1,{seven:0})+ball(95,325)+ball(228,325,.3)+ball(362,325,.6)+R(150,50,100,70,'#2f6b4f',L)+Tx(200,92,'x → o ↗ x',16,'#fff')+Tx(345,150,'7',48,'#8e2f35'),
+()=>night()+P('M105 120q20-55 80-45q10-30 35-20l-10 20q30 5 25 30l-35 5q-5 30-45 28q35-12 15-30q-30-5-65 12z','#3f7fd0',L)+C(215,76,4,'#fff')+crowd(['varela','roldao'],370,1.3,{up:1})+ball(200,300),
+()=>day()+group()+ball(200,200)+Tx(200,60,'Ganhámos todos! ♥',28,'#8e2f35'),
+()=>night()+tree(200,250,1.1)+group(.55)+Tx(60,70,'BE',44,'#ffd15c')+Tx(200,45,'EI joga bonito',22,'#fff'),
+()=>night()+aveiro()+P('M0 90Q200 140 400 90','none',L)+[...Array(13)].map((_,i)=>C(i*33+3,92+26*Math.sin(i/12*3.14),6,['#e5484d','#ffd15c','#6ec1ff'][i%3],'class="tw"')).join('')+crowd(['rita','varela','neiis','sid'],385,.8,{up:1,no:1})+R(300,262,95,10,'#7a4b2a',L)+`<g opacity=".95">${C(345,235,15,'#3a261b',L)}${R(320,246,52,18,'#26232e','rx="9"')}</g>`+Tx(375,220,'z Z',22,'#fff'),
+()=>night()+tree(200,235,1)+group(.55)+tux(358,200,.6)+Tx(75,70,'Fim',46,'#ffd15c')+R(30,392,340,30,'#fbf3e0','rx="15"')+Tx(200,413,'Um Curso, uma Família, Informática',17)];
+let i=0,busy=0,timer=0;const $=id=>document.getElementById(id);
+function render(){let snow='';for(let n=0;n<36;n++)snow+=C(n*89%400,n*41%420,1.5+n%3,'#fff',`class="snow" style="animation-duration:${7+n%6}s;animation-delay:-${n%11}s" opacity=".85"`);
+$('art').innerHTML=`<svg viewBox="0 0 400 440" role="img" aria-label="Ilustração da página">${S[i]()}<g>${snow}</g></svg>`;
+$('txt').innerHTML=(i?T[i-1].map(v=>`<p>${v.join('<br>')}</p>`).join(''):'<h1>Um Conto de Natal da Faina</h1><p>Um Curso, uma Família, Informática</p>')+`<span id="n">${i?i:''}</span>`;
+$('prev').disabled=!i;$('next').textContent=i==S.length-1?'Recomeçar':'Virar página'}
+function go(j){if(busy||j<0)return;j%=S.length;const d=j>i||!j;busy=1;const l=$('leaf');l.style.visibility='visible';
+const a=l.animate({transform:d?['rotateY(0deg)','rotateY(-180deg)']:['rotateY(-180deg)','rotateY(0deg)']},{duration:800,easing:'ease-in-out'});
+setTimeout(()=>{i=j;render()},400);a.onfinish=()=>{l.style.visibility='hidden';busy=0}}
+function stop(){clearInterval(timer);timer=0;$('auto').textContent='Ler sozinho'}
+$('next').onclick=()=>{stop();go(i+1)};$('prev').onclick=()=>{stop();go(i-1)};
+$('auto').onclick=()=>{if(timer)return stop();$('auto').textContent='Pausar';go(i+1);timer=setInterval(()=>i<S.length-1?go(i+1):stop(),10000)};
+onkeydown=e=>{if(e.key=='ArrowRight')$('next').onclick();if(e.key=='ArrowLeft')$('prev').onclick()};
+let sx;$('book').ontouchstart=e=>sx=e.touches[0].clientX;$('book').ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60){stop();go(i+(d<0?1:-1))}};
+render();
+</script></body></html>
