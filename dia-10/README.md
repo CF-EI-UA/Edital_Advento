@@ -1,11 +1,11 @@
 ## Conto de Natal da Faina
 Para o conto poderem ler
 
-No outro ficheiro da pasta basta clicar
+O outro ficheiro da pasta basta baixar
 
-A história é fictícia 
+Com o browser abrir esta história fictícia 
 
-Mas esperamos que vos vá encantar.
+Mas que esperamos que vos vá encantar.
 
 
 
