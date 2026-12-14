@@ -1,0 +1,29 @@
+{
+  "pistas": [
+    {
+      "id": 1,
+      "texto": "Onde o zero namora o um\ne o código compila a medo,\nno edifício número quatro\nprossegue o teu enredo.",
+      "triggers": "DETI"
+    },
+    {
+      "id": 2,
+      "texto": "Já pensaste muito, já sei,\ne a barriga começa a roncar:\nsegue o cheiro da sopa do dia\naté onde se vai almoçar.",
+      "triggers": "Cantina de Santiago"
+    },
+    {
+      "id": 3,
+      "texto": "Com a pausa terminada,\né tempo de voltar ao saber:\nonde há mais anfiteatros que horas de sono\né lá que tens de aparecer.",
+      "triggers": "Complexo"
+    },
+    {
+      "id": 4,
+      "texto": "Há uns degraus com o nome\nde matéria de Biologia:\nlá canta-se e grita-se ao sol\ne ganha-se energia.\nMas quando a noite chega,\nninguém pensa em descansar:\njunta-se a malta em festa,\naté o sol voltar a raiar.",
+      "triggers": "Fotossintese"
+    },
+    {
+      "id": 5,
+      "texto": "Cumpriste a prova, valente,\nagora segue a caminhada:\nprocura a caixa onde cabe a malta,\nonde a meta está anunciada,\nchegaste ao sítio perfeito.",
+      "triggers": "Caixa"
+    }
+  ]
+}

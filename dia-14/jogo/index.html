@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aluvião</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #1b1d24;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            image-rendering: pixelated;
+        }
+
+        #game-intro {
+            position: fixed;
+            z-index: 3;
+            inset: 50% auto auto 50%;
+            transform: translate(-50%, -50%);
+            width: min(900px, calc(100vw - 80px));
+            max-height: calc(100vh - 112px);
+            overflow-y: auto;
+            box-sizing: border-box;
+            padding: clamp(20px, 4vw, 48px);
+            color: #fff;
+            background: #000;
+            border: 3px solid #fff;
+            font: 18px/1.6 monospace;
+            text-align: left;
+            white-space: pre-wrap;
+        }
+
+        #game-intro h1 {
+            margin: 0 0 24px;
+            font-size: clamp(24px, 4vw, 40px);
+        }
+
+        #game-intro p {
+            margin: 0;
+        }
+
+        #game-intro .continue-prompt {
+            margin-top: 32px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        #training-intro {
+            position: fixed;
+            z-index: 2;
+            top: 12vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(36rem, calc(100vw - 32px));
+            box-sizing: border-box;
+            padding: 18px 22px;
+            color: #eee4d0;
+            background: rgba(18, 20, 26, 0.94);
+            border: 4px solid #c8b58c;
+            box-shadow: 0 0 0 4px #3e3428;
+            text-align: center;
+            font: 14px/1.5 monospace;
+        }
+
+        #training-intro[hidden] {
+            display: none;
+        }
+
+        #training-intro h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+
+        #initial-code-display {
+            margin: 18px 0;
+            font-size: clamp(24px, 4vw, 36px);
+            letter-spacing: 0.35em;
+            text-align: center;
+        }
+
+        #initial-code-feedback {
+            min-height: 1.6em;
+            text-align: center;
+            color: #ffda8a;
+        }
+
+        #game-intro-art {
+            display: block;
+            width: 220px;
+            height: 90px;
+            max-width: 100%;
+            margin: 20px auto 0;
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <section id="game-intro" role="dialog" aria-modal="true" aria-labelledby="game-intro-title">
+        <h1 id="game-intro-title">Prenda dos aluviões para a Mui Nobre Comissão de Faina de EI.</h1>
+        <p id="game-intro-copy">
+            Engenharia Informática para a Mui Nobre Comissão de Faina.</p>
+        <p class="continue-prompt">E — continuar para o treino</p>
+        <canvas id="game-intro-art" width="220" height="90" aria-hidden="true"></canvas>
+    </section>
+    <section id="training-intro" hidden aria-labelledby="training-title">
+        <h2 id="training-title">Zona de treino</h2>
+        <p>Experimenta andar com WASD ou as setas e correr com Shift.</p>
+        <p>Introduz <strong>1234</strong> para começar o desafio e desbloquear o mapa.</p>
+        <p id="initial-code-display">· · · ·</p>
+        <p id="initial-code-feedback" aria-live="polite"></p>
+        <p>Escreve 4 números; valida automaticamente. Delete apaga.</p>
+    </section>
+    <script src="scenes.js"></script>
+    <script src="challenge.js"></script>
+    <script src="game.js"></script>
+    <script src="map.js"></script>
+</body>
+
+</html>
