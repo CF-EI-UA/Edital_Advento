@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Whac-a-Aluvião EI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (divertida e arredondada para jogos) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+
+        /* Padrão de relva estilizado de campus universitário */
+        .campus-lawn {
+            background-color: #22c55e;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.12) 2px, transparent 2px),
+                linear-gradient(135deg, rgba(22, 163, 74, 0.35) 25%, transparent 25%),
+                linear-gradient(225deg, rgba(22, 163, 74, 0.35) 25%, transparent 25%),
+                linear-gradient(45deg, rgba(22, 163, 74, 0.35) 25%, transparent 25%),
+                linear-gradient(315deg, rgba(22, 163, 74, 0.35) 25%, transparent 25%);
+            background-position: 0 0, 20px 0, 20px 0, 0 0, 0 0;
+            background-size: 40px 40px, 40px 40px, 40px 40px, 40px 40px, 40px 40px;
+        }
+
+        /* Esconder o cursor nativo no tabuleiro de jogo em desktop */
+        .custom-cursor-area {
+            cursor: none;
+        }
+
+        /* Animação do Martelo CF */
+        #custom-hammer {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform-origin: 78% 82%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+            filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+            display: none;
+        }
+
+        #custom-hammer.whacking {
+            transform: translate(-50%, -50%) rotate(-68deg) scale(0.92);
+        }
+
+        /* Estrutura de cada buraco */
+        .hole-wrapper {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            border-radius: 1rem;
+        }
+
+        /* Terra e cavidade do buraco */
+        .hole-pit {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 82%;
+            height: 34%;
+            background: radial-gradient(ellipse at center, #291a0e 35%, #4a2e16 78%, #6b4423 100%);
+            border-radius: 50%;
+            box-shadow: inset 0 10px 14px rgba(0, 0, 0, 0.8), 0 4px 0 rgba(21, 128, 61, 0.55);
+            z-index: 1;
+        }
+
+        /* Borda frontal do buraco para dar efeito de profundidade (personagem sai de trás) */
+        .hole-front-lip {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 22%;
+            background: linear-gradient(to bottom, #16a34a 0%, #15803d 100%);
+            border-top: 5px solid #5c3a21;
+            border-radius: 0 0 1rem 1rem;
+            z-index: 3;
+            pointer-events: none;
+            box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Personagem (Aluvião / Trajado) */
+        .aluviao {
+            position: absolute;
+            bottom: 14%;
+            left: 50%;
+            width: 78%;
+            height: 82%;
+            transform: translate(-50%, 115%);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 2;
+            cursor: none;
+            will-change: transform;
+        }
+
+        .hole-wrapper.up .aluviao {
+            transform: translate(-50%, 0%);
+        }
+
+        .hole-wrapper.whacked .aluviao {
+            transform: translate(-50%, 28%) scaleY(0.75) scaleX(1.12);
+            transition: transform 0.08s ease-out;
+        }
+
+        /* Efeito de brilho dourado para o Aluvião Bónus */
+        .hole-wrapper.golden .aluviao {
+            filter: drop-shadow(0 0 10px #facc15) drop-shadow(0 0 18px #f59e0b);
+        }
+
+        /* Pop-up de pontuação flutuante (+10 / +25) */
+        .score-popup {
+            position: absolute;
+            top: 12%;
+            left: 50%;
+            transform: translate(-50%, 0);
+            font-weight: 800;
+            font-size: 1.75rem;
+            color: #ffffff;
+            text-shadow: 0 3px 0 #14532d, 0 5px 10px rgba(0,0,0,0.4);
+            pointer-events: none;
+            z-index: 20;
+            animation: floatUp 0.7s ease-out forwards;
+        }
+
+        .score-popup.golden {
+            color: #fde047;
+            font-size: 2.1rem;
+            text-shadow: 0 3px 0 #92400e, 0 5px 12px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.7);
+            }
+            40% {
+                opacity: 1;
+                transform: translate(-50%, -28px) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -56px) scale(0.95);
+            }
+        }
+
+        /* Estrelas / CDs a girar quando leva uma martelada */
+        .dizzy-effect {
+            position: absolute;
+            top: 2%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 72%;
+            z-index: 15;
+            pointer-events: none;
+            animation: spinDizzy 0.6s linear infinite;
+        }
+
+        @keyframes spinDizzy {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            100% { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        /* Brilho suave do botão Jogar */
+        .btn-game {
+            box-shadow: 0 6px 0 #14532d, 0 12px 20px rgba(0, 0, 0, 0.25);
+            transition: all 0.12s ease;
+        }
+        .btn-game:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #14532d, 0 16px 24px rgba(0, 0, 0, 0.3);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #14532d, 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Animação de shake no ecrã ao acertar */
+        @keyframes boardBump {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(0, 4px); }
+        }
+        .bump {
+            animation: boardBump 0.1s ease-out;
+        }
+
+        /* ===== Nível Difícil: trajados ===== */
+        .score-popup.penalty {
+            color: #fca5a5;
+            font-size: 2rem;
+            text-shadow: 0 3px 0 #7f1d1d, 0 5px 12px rgba(0,0,0,0.5);
+        }
+        @keyframes penaltyFlash {
+            0%   { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+            25%  { box-shadow: inset 0 0 70px 22px rgba(239,68,68,0.75); }
+            100% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+        }
+        .penalty-flash { animation: penaltyFlash 0.5s ease-out; }
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .score-hit { color: #f87171 !important; animation: shakeX 0.35s ease-in-out; }
+
+        .diff-btn {
+            border: 2px solid rgba(52, 211, 153, 0.3);
+            background: rgba(6, 78, 59, 0.7);
+            transition: all 0.12s ease;
+        }
+        .diff-btn:hover { background: rgba(6, 95, 70, 0.8); }
+        .diff-btn.active {
+            border-color: #4ade80;
+            background: rgba(22, 163, 74, 0.35);
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+        }
+        .diff-btn[data-diff="dificil"].active {
+            border-color: #fbbf24;
+            background: rgba(120, 53, 15, 0.5);
+            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
+        }
+        .diff-btn[data-diff="extremo"].active {
+            border-color: #f87171;
+            background: rgba(127, 29, 29, 0.5);
+            box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.25);
+        }
+    </style>
+</head>
+<body class="bg-emerald-950 min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 text-white">
+
+    <!-- Martelo Preto Personalizado com "CF" a branco nas bases -->
+    <div id="custom-hammer" aria-hidden="true">
+        <svg width="115" height="115" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Cabo do martelo (preto com brilho subtil) -->
+            <rect x="52" y="42" width="16" height="68" rx="6" fill="#18181b" stroke="#09090b" stroke-width="2.5"/>
+            <rect x="55" y="46" width="4" height="58" rx="2" fill="#3f3f46" opacity="0.7"/>
+            <!-- Pega texturizada na base do cabo -->
+            <rect x="50" y="84" width="20" height="26" rx="7" fill="#09090b"/>
+            <line x1="53" y1="91" x2="67" y2="91" stroke="#27272a" stroke-width="2"/>
+            <line x1="53" y1="97" x2="67" y2="97" stroke="#27272a" stroke-width="2"/>
+            <line x1="53" y1="103" x2="67" y2="103" stroke="#27272a" stroke-width="2"/>
+
+            <!-- Cabeça principal do martelo (cilindro preto horizontal) -->
+            <rect x="22" y="18" width="76" height="36" rx="6" fill="#18181b" stroke="#000000" stroke-width="2.5"/>
+            <rect x="26" y="21" width="68" height="8" rx="3" fill="#3f3f46" opacity="0.55"/>
+
+            <!-- Base Circular Esquerda (com "CF" a branco) -->
+            <ellipse cx="22" cy="36" rx="14" ry="20" fill="#09090b" stroke="#3f3f46" stroke-width="2.5"/>
+            <ellipse cx="22" cy="36" rx="11" ry="16" fill="#111113" stroke="#27272a" stroke-width="1"/>
+            <text x="22" y="41" text-anchor="middle" fill="#FFFFFF" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" letter-spacing="-0.5">CF</text>
+
+            <!-- Base Circular Direita (com "CF" a branco) -->
+            <ellipse cx="98" cy="36" rx="14" ry="20" fill="#09090b" stroke="#3f3f46" stroke-width="2.5"/>
+            <ellipse cx="98" cy="36" rx="11" ry="16" fill="#111113" stroke="#27272a" stroke-width="1"/>
+            <text x="98" y="41" text-anchor="middle" fill="#FFFFFF" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" letter-spacing="-0.5">CF</text>
+        </svg>
+    </div>
+
+    <!-- Contentor Principal -->
+    <div class="w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 lg:gap-6">
+
+        <!-- Cabeçalho / HUD (Lado Esquerdo em Desktop) -->
+        <header class="w-full lg:w-80 shrink-0 bg-emerald-900/90 border-2 border-emerald-500/40 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-sm flex flex-col justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-green-500 text-emerald-950 font-bold text-lg shadow">EI</span>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold leading-none tracking-tight text-white">Whac-a-Aluvião <span class="text-green-400">EI</span></h1>
+                        <p class="text-xs text-emerald-300/90">Martelo CF</p>
+                    </div>
+                </div>
+                
+                <!-- Botão de Som -->
+                <button id="mute-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-emerald-600/60 text-sm font-semibold transition active:scale-95" title="Ligar/Desligar Som">
+                    <span id="mute-icon">🔊</span>
+                    <span id="mute-label" class="hidden sm:inline lg:hidden">Som: Ligado</span>
+                </button>
+            </div>
+
+            <!-- Painel de Estatísticas -->
+            <div class="grid grid-cols-4 lg:grid-cols-2 gap-2 text-center">
+                <div class="bg-emerald-950/70 rounded-xl p-2 sm:p-3 border border-emerald-700/50">
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Pontuação</div>
+                    <div id="score-display" class="text-xl sm:text-2xl font-bold text-white leading-tight">0</div>
+                </div>
+                <div class="bg-emerald-950/70 rounded-xl p-2 sm:p-3 border border-emerald-700/50">
+                    <div class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Recorde</div>
+                    <div id="highscore-display" class="text-xl sm:text-2xl font-bold text-amber-300 leading-tight">0</div>
+                </div>
+                <div class="bg-emerald-950/70 rounded-xl p-2 sm:p-3 border border-emerald-700/50">
+                    <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold">Tempo</div>
+                    <div id="time-display" class="text-xl sm:text-2xl font-bold text-sky-300 leading-tight">60s</div>
+                </div>
+                <div class="bg-emerald-950/70 rounded-xl p-2 sm:p-3 border border-emerald-700/50">
+                    <div class="text-[11px] uppercase tracking-wider text-purple-300 font-semibold">Nível</div>
+                    <div id="level-display" class="text-xl sm:text-2xl font-bold text-purple-300 leading-tight">1</div>
+                </div>
+            </div>
+
+            <div id="mode-badge" class="text-center text-xs font-bold uppercase tracking-wider rounded-xl px-3 py-1.5 border bg-emerald-950/60 border-emerald-700/50 text-emerald-300">🌱 Modo Normal</div>
+
+            <!-- Confirmação inline para sair sem usar confirm() nativo -->
+            <div id="quit-confirm-box" class="hidden bg-rose-950/90 border border-rose-500/60 rounded-xl p-2.5 text-center space-y-2">
+                <p class="text-xs text-rose-200 font-semibold">Sair do jogo? A pontuação desta ronda perde-se.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="quit-confirm-yes" type="button" class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">Sim, sair</button>
+                    <button id="quit-confirm-no" type="button" class="px-2 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-xs font-bold cursor-pointer">Continuar</button>
+                </div>
+            </div>
+
+            <button id="quit-btn" type="button" class="hidden w-full px-3 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-500 border border-rose-400/60 text-sm font-bold transition active:scale-95 cursor-pointer">
+                ✖ Sair do jogo
+            </button>
+        </header>
+
+        <!-- Tabuleiro de Jogo (Lado Direito em Desktop) -->
+        <main class="relative w-full max-w-[660px] flex-1 flex flex-col justify-center">
+            <div id="game-board" class="campus-lawn custom-cursor-area grid grid-cols-3 gap-2.5 sm:gap-4 p-3 sm:p-5 rounded-3xl border-4 border-emerald-800 shadow-2xl relative overflow-hidden">
+                <!-- Os 9 buracos são gerados via JavaScript -->
+            </div>
+
+            <!-- Ecrã Inicial (Overlay) -->
+            <div id="start-overlay" class="absolute inset-0 bg-emerald-950/88 backdrop-blur-md rounded-3xl flex flex-col items-center justify-start overflow-y-auto p-5 text-center z-30 border-4 border-green-500/40 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
+                <div class="bg-green-500/20 text-green-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-green-400/30 mb-2">
+                    Engenharia Informática
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mb-2">Whac-a-Aluvião EI</h2>
+                <p class="text-emerald-200 text-sm sm:text-base max-w-md mb-5 leading-relaxed">
+                    Os aluviões de EI estão a sair da toca.
+                    Usa o <strong class="text-white">martelo preto da CF</strong> para lhes dar uma martelada antes que se escondam.
+                </p>
+
+                <!-- Seletor de Dificuldade -->
+                <div class="w-full max-w-sm mb-4">
+                    <div class="text-[11px] uppercase tracking-widest text-emerald-400 font-semibold mb-1.5">Dificuldade</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-diff="normal" class="diff-btn active rounded-2xl p-2.5 flex flex-col items-center gap-0.5 cursor-pointer">
+                            <span class="text-lg">🌱</span>
+                            <span class="font-bold text-white text-sm">Normal</span>
+                            <span class="text-[11px] text-emerald-300">Só aluviões</span>
+                        </button>
+                        <button type="button" data-diff="dificil" class="diff-btn rounded-2xl p-2.5 flex flex-col items-center gap-0.5 cursor-pointer">
+                            <span class="text-lg">🎓</span>
+                            <span class="font-bold text-white text-sm">Difícil</span>
+                            <span class="text-[11px] text-amber-300">Com trajados</span>
+                        </button>
+                        <button type="button" data-diff="extremo" class="diff-btn rounded-2xl p-2.5 flex flex-col items-center gap-0.5 cursor-pointer">
+                            <span class="text-lg">🔥</span>
+                            <span class="font-bold text-white text-sm">Extremo</span>
+                            <span class="text-[11px] text-rose-300">1 ou 2 de cada vez</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legenda Rápida -->
+                <div class="grid grid-cols-2 gap-3 w-full max-w-sm mb-6 text-xs sm:text-sm">
+                    <div class="bg-emerald-900/80 border border-emerald-600/40 rounded-2xl p-3 flex flex-col items-center gap-1">
+                        <span class="text-xl">💿 + 👕</span>
+                        <span class="font-bold text-white">Aluvião Normal</span>
+                        <span class="text-green-300 font-semibold">+10 pontos</span>
+                    </div>
+                    <div class="bg-amber-900/50 border border-amber-400/50 rounded-2xl p-3 flex flex-col items-center gap-1">
+                        <span class="text-xl">✨💿✨</span>
+                        <span class="font-bold text-amber-300">Aluvião Dourado</span>
+                        <span class="text-amber-200 font-semibold">+25 pontos (Rápido!)</span>
+                    </div>
+                </div>
+
+                <div id="legend-trajado" class="hidden bg-slate-900/80 border border-slate-400/40 rounded-2xl p-3 flex items-center gap-3 w-full max-w-sm -mt-3 mb-6 text-left text-xs sm:text-sm">
+                    <div id="legend-trajado-preview" class="w-14 h-14 shrink-0"></div>
+                    <div>
+                        <span class="font-bold text-white block">Trajado</span>
+                        <span class="text-rose-300 font-semibold">Respeita os trajados! 🎓</span>
+                    </div>
+                </div>
+
+                <button id="start-btn" type="button" class="btn-game bg-green-500 hover:bg-green-400 text-emerald-950 font-bold text-xl px-10 py-3.5 rounded-2xl cursor-pointer">
+                    Jogar
+                </button>
+            </div>
+
+            <!-- Ecrã de Fim de Jogo (Game Over Overlay) -->
+            <div id="gameover-overlay" class="hidden absolute inset-0 bg-emerald-950/92 backdrop-blur-md rounded-3xl flex flex-col items-center justify-center p-5 text-center z-30 border-4 border-amber-400/50">
+                <div id="new-record-badge" class="hidden bg-amber-400 text-amber-950 text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-2 animate-bounce">
+                    🏆 Novo Recorde!
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mb-1">Fim de Jogo!</h2>
+                <p id="gameover-message" class="text-emerald-200 text-sm sm:text-base mb-5">Mostraste quem manda com o martelo da CF.</p>
+
+                <p id="gameover-stats" class="hidden text-xs sm:text-sm text-amber-200 font-semibold mb-4"></p>
+
+                <div class="grid grid-cols-2 gap-4 w-full max-w-xs mb-6">
+                    <div class="bg-emerald-900/90 border border-emerald-500/40 rounded-2xl p-3">
+                        <div class="text-xs uppercase text-emerald-300 font-semibold">Pontuação Final</div>
+                        <div id="final-score" class="text-3xl font-bold text-white">0</div>
+                    </div>
+                    <div class="bg-emerald-900/90 border border-amber-400/40 rounded-2xl p-3">
+                        <div class="text-xs uppercase text-amber-300 font-semibold">Recorde</div>
+                        <div id="final-highscore" class="text-3xl font-bold text-amber-300">0</div>
+                    </div>
+                </div>
+
+                <button id="restart-btn" type="button" class="btn-game bg-green-500 hover:bg-green-400 text-emerald-950 font-bold text-xl px-8 py-3.5 rounded-2xl cursor-pointer">
+                    Jogar Novamente
+                </button>
+                <button id="menu-btn" type="button" class="mt-3 text-sm text-emerald-300 hover:text-white underline underline-offset-4 cursor-pointer">
+                    Mudar dificuldade
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. ESTADO DO JOGO & REFERÊNCIAS DOM
+        // ============================================================
+        const GAME_DURATION = 60; // 60 segundos
+        const HIGHSCORE_KEY = 'whac_a_aluviao_ei_recorde';
+
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10);
+        let timeLeft = GAME_DURATION;
+        let level = 1;
+        let isPlaying = false;
+        let isMuted = false;
+
+        let lastHoleIndex = -1;
+        let peepTimer = null;
+        let countdownTimer = null;
+
+        const gameBoard = document.getElementById('game-board');
+        const scoreDisplay = document.getElementById('score-display');
+        const highScoreDisplay = document.getElementById('highscore-display');
+        const timeDisplay = document.getElementById('time-display');
+        const levelDisplay = document.getElementById('level-display');
+
+        const startOverlay = document.getElementById('start-overlay');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalHighScoreEl = document.getElementById('final-highscore');
+        const newRecordBadge = document.getElementById('new-record-badge');
+        const gameoverMessage = document.getElementById('gameover-message');
+
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const muteBtn = document.getElementById('mute-btn');
+        const muteIcon = document.getElementById('mute-icon');
+        const muteLabel = document.getElementById('mute-label');
+        const customHammer = document.getElementById('custom-hammer');
+
+        // Estado do nível de dificuldade
+        let difficulty = 'normal'; // 'normal' | 'dificil' | 'extremo'
+        let aluvioesHit = 0;
+        let trajadosHit = 0;
+
+        highScoreDisplay.textContent = highScore;
+
+        // ============================================================
+        // 2. SISTEMA DE ÁUDIO (Web Audio API - sem ficheiros externos)
+        // ============================================================
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playPopSound() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        }
+
+        function playBonkSound(isGolden = false) {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(isGolden ? 480 : 280, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+            gain.gain.setValueAtTime(0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+
+            if (isGolden) {
+                const ding = audioCtx.createOscillator();
+                const dingGain = audioCtx.createGain();
+                ding.type = 'sine';
+                ding.frequency.setValueAtTime(880, now + 0.03);
+                ding.frequency.exponentialRampToValueAtTime(1320, now + 0.22);
+                dingGain.gain.setValueAtTime(0.18, now + 0.03);
+                dingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                ding.connect(dingGain);
+                dingGain.connect(audioCtx.destination);
+                ding.start(now + 0.03);
+                ding.stop(now + 0.26);
+            }
+        }
+
+        function playGameOverSound() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const notes = [440, 392, 349.23, 261.63];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                const start = now + idx * 0.14;
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.09, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(start);
+                osc.stop(start + 0.2);
+            });
+        }
+
+        muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteIcon.textContent = isMuted ? '🔇' : '🔊';
+            muteLabel.textContent = isMuted ? 'Som: Desligado' : 'Som: Ligado';
+        });
+
+        // ============================================================
+        // 3. CABELO, ROUPA INTERIOR & DESENHO SVG DOS ALUVIÕES DE EI
+        // ============================================================
+        const HAIR_COLORS = {
+            loiro: { main: '#facc15', shade: '#ca8a04', highlight: '#fef08a' },
+            preto: { main: '#18181b', shade: '#09090b', highlight: '#52525b' },
+            castanho: { main: '#5c3419', shade: '#3b1f0e', highlight: '#854d27' }
+        };
+
+        const HAIR_STYLES_BY_GENDER = {
+            rapaz: ['fringe', 'liso'],
+            rapariga: ['ponytail', 'longo']
+        };
+
+        const HAIR_COLOR_KEYS = Object.keys(HAIR_COLORS);
+
+        // Paletas de cores para tangas (rapazes) e boxers (raparigas)
+        const UNDERWEAR_COLORS = {
+            vermelho: { main: '#ef4444', stroke: '#991b1b', band: '#f8fafc', text: '#dc2626' },
+            azul: { main: '#3b82f6', stroke: '#1d4ed8', band: '#f8fafc', text: '#1d4ed8' },
+            rosa: { main: '#ec4899', stroke: '#be185d', band: '#f8fafc', text: '#db2777' },
+            roxo: { main: '#8b5cf6', stroke: '#5b21b6', band: '#f8fafc', text: '#6d28d9' },
+            amarelo: { main: '#facc15', stroke: '#a16207', band: '#1e293b', text: '#facc15' },
+            laranja: { main: '#f97316', stroke: '#c2410c', band: '#f8fafc', text: '#ea580c' },
+            turquesa: { main: '#06b6d4', stroke: '#0e7490', band: '#f8fafc', text: '#0891b2' },
+            preto: { main: '#27272a', stroke: '#09090b', band: '#ef4444', text: '#ffffff' }
+        };
+
+        const UNDERWEAR_COLOR_KEYS = Object.keys(UNDERWEAR_COLORS);
+
+        function pickRandomAppearance(gender) {
+            const styles = HAIR_STYLES_BY_GENDER[gender] || HAIR_STYLES_BY_GENDER.rapaz;
+            const hairStyle = styles[Math.floor(Math.random() * styles.length)];
+            const hairColor = HAIR_COLOR_KEYS[Math.floor(Math.random() * HAIR_COLOR_KEYS.length)];
+            const underwearColor = UNDERWEAR_COLOR_KEYS[Math.floor(Math.random() * UNDERWEAR_COLOR_KEYS.length)];
+            return { hairStyle, hairColor, underwearColor };
+        }
+
+        function getBackHairSVG(gender, hairStyle, palette) {
+            if (gender !== 'rapariga') return '';
+
+            if (hairStyle === 'ponytail') {
+                return `
+                    <!-- Rabo-de-cavalo (ponytail) no topo/trás -->
+                    <g>
+                        <path d="M 52 14 Q 76 6 84 24 Q 88 38 78 52 Q 75 36 68 25 Q 60 19 50 17 Z"
+                              fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M 62 14 Q 76 13 80 28" fill="none" stroke="${palette.highlight}" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+                        <!-- Elástico do rabo-de-cavalo -->
+                        <ellipse cx="55" cy="15" rx="3.5" ry="5" transform="rotate(-18 55 15)" fill="#ec4899" stroke="#9d174d" stroke-width="1.1"/>
+                    </g>
+                `;
+            }
+
+            // Cabelo longo solto atrás
+            return `
+                <g>
+                    <path d="M 27 28 C 20 40, 21 59, 25 75 C 32 78, 37 74, 41 73 L 59 73 C 63 74, 68 78, 75 75 C 79 59, 80 40, 73 28 C 68 11, 32 11, 27 28 Z"
+                          fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M 28 34 Q 26 54 29 71 M 72 34 Q 74 54 71 71"
+                          fill="none" stroke="${palette.highlight}" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+                </g>
+            `;
+        }
+
+        function getFrontHairSVG(gender, hairStyle, palette) {
+            if (gender === 'rapaz') {
+                if (hairStyle === 'fringe') {
+                    return `
+                        <g>
+                            <path d="M 29 31
+                                     C 29 16, 37 11, 50 11
+                                     C 63 11, 71 16, 71 31
+                                     Q 67 25 63 26
+                                     L 61 31 L 56 26 L 52 33 L 47 26 L 42 32 L 38 26
+                                     Q 33 25 29 31 Z"
+                                  fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.6" stroke-linejoin="round"/>
+                            <path d="M 36 18 Q 50 14 64 18"
+                                  fill="none" stroke="${palette.highlight}" stroke-width="1.7" stroke-linecap="round" opacity="0.72"/>
+                        </g>
+                    `;
+                }
+
+                // Cabelo liso (rapaz)
+                return `
+                    <g>
+                        <path d="M 30 30 Q 31 13 50 12 Q 69 13 70 30 Q 62 21 50 22 Q 38 21 30 30 Z"
+                              fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M 36 20 Q 50 16 64 20" fill="none" stroke="${palette.highlight}" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+                    </g>
+                `;
+            }
+
+            if (hairStyle === 'ponytail') {
+                return `
+                    <g>
+                        <path d="M 30 33
+                                 C 29 18, 36 12, 50 12
+                                 C 64 12, 71 18, 70 33
+                                 Q 66 25 62 24
+                                 Q 56 22 50 24
+                                 Q 44 22 38 24
+                                 Q 34 25 30 33 Z"
+                              fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M 38 19 Q 50 15 62 19" fill="none" stroke="${palette.highlight}" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                    </g>
+                `;
+            }
+
+            return `
+                <g>
+                    <path d="M 29 33
+                             C 28 17, 36 12, 50 12
+                             C 64 12, 72 17, 71 33
+                             C 73 45, 73 58, 70 71
+                             L 64 71
+                             C 66 57, 67 45, 67 35
+                             Q 64 28 60 25
+                             Q 54 22 49 25
+                             Q 43 22 39 25
+                             Q 35 28 33 35
+                             C 33 45, 34 57, 36 71
+                             L 30 71
+                             C 27 58, 27 45, 29 33 Z"
+                          fill="${palette.main}" stroke="${palette.shade}" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M 38 18 Q 50 14 62 18" fill="none" stroke="${palette.highlight}" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                </g>
+            `;
+        }
+
+        function getAluviaoSVG(gender, isDizzy = false, isGolden = false, hairStyle = 'liso', hairColor = 'castanho', underwearColor = 'vermelho') {
+            const shirtMain = '#16a34a';
+            const shirtDark = '#14532d';
+            const skinTone = '#f1c27d';
+            const skinShade = '#e0ac69';
+            const palette = HAIR_COLORS[hairColor] || HAIR_COLORS.castanho;
+            const uwPalette = UNDERWEAR_COLORS[underwearColor] || UNDERWEAR_COLORS.vermelho;
+
+            const eyesSVG = isDizzy
+                ? `
+                  <g stroke="#1f2937" stroke-width="2.6" stroke-linecap="round">
+                    <line x1="39" y1="31" x2="45" y2="37"/><line x1="45" y1="31" x2="39" y2="37"/>
+                    <line x1="55" y1="31" x2="61" y2="37"/><line x1="61" y1="31" x2="55" y2="37"/>
+                  </g>
+                  <circle cx="50" cy="45" r="3.5" fill="#991b1b" />
+                  `
+                : `
+                  <circle cx="42" cy="34" r="3.2" fill="#1f2937" />
+                  <circle cx="43" cy="33" r="1" fill="#ffffff" />
+                  <circle cx="58" cy="34" r="3.2" fill="#1f2937" />
+                  <circle cx="59" cy="33" r="1" fill="#ffffff" />
+                  <path d="M 43 43 Q 50 49 57 43" stroke="#7c2d12" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+                  `;
+
+            const backHairSVG = getBackHairSVG(gender, hairStyle, palette);
+            const frontHairSVG = getFrontHairSVG(gender, hairStyle, palette);
+
+            const underwearOverPantsSVG = gender === 'rapariga'
+                ? `
+                  <rect x="28" y="83" width="44" height="22" rx="4" fill="#1e293b"/>
+                  <rect x="27" y="82" width="46" height="6" rx="2" fill="${uwPalette.band}" stroke="#cbd5e1" stroke-width="1"/>
+                  <text x="50" y="86.8" text-anchor="middle" font-size="4.8" font-weight="800" fill="${uwPalette.text}" font-family="sans-serif">BOXERS</text>
+                  <path d="M 27 87 L 73 87 L 74 103 L 53 103 L 50 96 L 47 103 L 26 103 Z" fill="${uwPalette.main}" stroke="${uwPalette.stroke}" stroke-width="1.5"/>
+                  <line x1="50" y1="88" x2="50" y2="96" stroke="${uwPalette.stroke}" stroke-width="1.2"/>
+                  `
+                : `
+                  <rect x="28" y="83" width="44" height="22" rx="4" fill="#1e293b"/>
+                  <rect x="27" y="83" width="46" height="4.5" rx="2" fill="${uwPalette.main}" stroke="${uwPalette.stroke}" stroke-width="1"/>
+                  <path d="M 33 87 L 67 87 L 54 101 L 46 101 Z" fill="${uwPalette.main}" stroke="${uwPalette.stroke}" stroke-width="1.5"/>
+                  `;
+
+            return `
+            <svg viewBox="0 0 100 108" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="cdGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#e2e8f0"/>
+                        <stop offset="35%" stop-color="#ffffff"/>
+                        <stop offset="60%" stop-color="#93c5fd"/>
+                        <stop offset="80%" stop-color="#f9a8d4"/>
+                        <stop offset="100%" stop-color="#cbd5e1"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Cabelo de trás (ponytail / longo) -->
+                ${backHairSVG}
+
+                <!-- Orelhas -->
+                <circle cx="30" cy="35" r="5" fill="${skinShade}"/>
+                <circle cx="70" cy="35" r="5" fill="${skinShade}"/>
+
+                <!-- Cabeça -->
+                <ellipse cx="50" cy="34" rx="19" ry="20" fill="${skinTone}" stroke="#c68642" stroke-width="1.5"/>
+
+                <!-- Cabelo frontal (fringe / liso / ponytail / longo) -->
+                ${frontHairSVG}
+
+                <!-- Bochechas -->
+                <ellipse cx="37" cy="40" rx="3.5" ry="2" fill="#f87171" opacity="0.45"/>
+                <ellipse cx="63" cy="40" rx="3.5" ry="2" fill="#f87171" opacity="0.45"/>
+
+                <!-- Olhos e Boca -->
+                ${eyesSVG}
+
+                <!-- Pescoço -->
+                <rect x="44" y="51" width="12" height="8" rx="3" fill="${skinShade}"/>
+
+                <!-- T-Shirt Verde EI -->
+                <path d="M 24 58 L 36 53 L 64 53 L 76 58 L 83 74 L 72 78 L 72 86 L 28 86 L 28 78 L 17 74 Z" 
+                      fill="${shirtMain}" stroke="${shirtDark}" stroke-width="2" stroke-linejoin="round"/>
+                
+                <!-- Gola -->
+                <path d="M 41 53 Q 50 61 59 53" fill="none" stroke="${shirtDark}" stroke-width="2.5"/>
+
+                <!-- Fio do CD ao pescoço -->
+                <path d="M 42 54 L 50 70 L 58 54" fill="none" stroke="#18181b" stroke-width="1.8"/>
+
+                <!-- CD prateado brilhante pendurado ao pescoço -->
+                <circle cx="50" cy="73" r="10.5" fill="url(#cdGrad)" stroke="#64748b" stroke-width="1.2"/>
+                <circle cx="50" cy="73" r="3" fill="${shirtMain}" stroke="#64748b" stroke-width="1"/>
+                <path d="M 43 68 L 48 72 M 52 74 L 57 78" stroke="#ffffff" stroke-width="1.5" opacity="0.9"/>
+
+                <!-- Roupa Interior por fora -->
+                ${underwearOverPantsSVG}
+            </svg>
+            `;
+        }
+
+        // ============================================================
+        // 3B. TRAJADOS ENCAPUZADOS
+        // ============================================================
+        const TRAJADO_CHANCE = 0.3;   // probabilidade de sair um trajado em vez de um aluvião
+        const TRAJADO_PENALTY = 15;   // pontos descontados ao acertar num trajado
+
+        const TRAJADO_HOOD_TILTS = [-2, 2, -1, 1, -3, 3];
+
+        function pickTrajadoIndex() {
+            return Math.floor(Math.random() * TRAJADO_HOOD_TILTS.length);
+        }
+
+        /**
+         * Desenha um trajado com capuz pontiagudo puxado (sem rosto visível),
+         * cabeção curto sobre os ombros, capa longa e casaco/colete preto com
+         * debrum verde-escuro ao longo dos botões, alternando entre gravata preta (homens)
+         * e laço preto tradicional (raparigas).
+         */
+        function getTrajadoSVG(idx = 0, isDizzy = false) {
+            const baseTilt = TRAJADO_HOOD_TILTS[idx % TRAJADO_HOOD_TILTS.length];
+            const tilt = isDizzy ? 6 : baseTilt;
+            const isFemale = idx % 2 === 1;
+
+            const cloakOuter = '#111115';
+            const cloakMid   = '#1a1a20';
+            const cloakEdge  = '#060608';
+            const hoodShadow = '#020203';
+            const greenTrim  = '#15803d';
+
+            const neckwearSVG = isFemale
+                ? `
+                <!-- Laço preto feminino tradicional sobre a camisa branca -->
+                <g fill="#0f0f13" stroke="#000000" stroke-width="0.9" stroke-linejoin="round">
+                    <!-- Abas pendentes do laço -->
+                    <path d="M 48.5 55 L 44.5 64.5 L 48.5 63.5 L 50 58 Z"/>
+                    <path d="M 51.5 55 L 55.5 64.5 L 51.5 63.5 L 50 58 Z"/>
+                    <!-- Asas laterais do laço -->
+                    <path d="M 49 54.5 Q 43 52.5 43.5 57.5 Q 44.5 60 49 57 Z"/>
+                    <path d="M 51 54.5 Q 57 52.5 56.5 57.5 Q 55.5 60 51 57 Z"/>
+                    <!-- Nó central -->
+                    <rect x="48.3" y="53.6" width="3.4" height="3.8" rx="1"/>
+                </g>
+                `
+                : `
+                <!-- Gravata preta masculina sobre a camisa branca -->
+                <g fill="#0f0f13" stroke="#000000" stroke-width="0.9" stroke-linejoin="round">
+                    <polygon points="48.2,53.5 51.8,53.5 51.2,56.5 48.8,56.5"/>
+                    <polygon points="48.8,56.5 51.2,56.5 52,63.5 50,66.5 48,63.5"/>
+                </g>
+                `;
+
+            const dizzyMarks = isDizzy
+                ? `<g opacity="0.88">
+                       <path d="M 38 31 L 44 37 M 44 31 L 38 37" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+                       <path d="M 56 31 L 62 37 M 62 31 L 56 37" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+                   </g>`
+                : '';
+
+            return `
+            <svg viewBox="0 0 100 108" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="hoodVoid_${idx}" cx="50%" cy="46%" r="54%">
+                        <stop offset="0%" stop-color="#010102"/>
+                        <stop offset="70%" stop-color="#050507"/>
+                        <stop offset="100%" stop-color="#121217"/>
+                    </radialGradient>
+                    <linearGradient id="cloakFold_${idx}" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0e0e12"/>
+                        <stop offset="50%" stop-color="#202027"/>
+                        <stop offset="100%" stop-color="#0e0e12"/>
+                    </linearGradient>
+                    <linearGradient id="shoulderCape_${idx}" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#2a2a32"/>
+                        <stop offset="100%" stop-color="#18181e"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Capa longa exterior (cai até baixo) -->
+                <path d="M 21 52 Q 13 72 7 108 L 93 108 Q 87 72 79 52 Q 50 58 21 52 Z"
+                      fill="${cloakOuter}" stroke="${cloakEdge}" stroke-width="2" stroke-linejoin="round"/>
+
+                <!-- Casaco / colete preto -->
+                <path d="M 35 52 L 65 52 L 67 104 Q 50 106 33 104 Z"
+                      fill="#15151a" stroke="#09090b" stroke-width="1.5" stroke-linejoin="round"/>
+
+                <!-- Camisa branca simétrica no decote -->
+                <path d="M 41 50 L 59 50 L 50 67 Z"
+                      fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-linejoin="round"/>
+                <!-- Colarinho simétrico da camisa branca -->
+                <path d="M 41 50 L 46 57 L 50 53 L 54 57 L 59 50"
+                      fill="none" stroke="#94a3b8" stroke-width="1" stroke-linejoin="round"/>
+
+                <!-- Gravata preta (homens) ou Laço preto (raparigas) -->
+                ${neckwearSVG}
+
+                <!-- Lapelas e frente do casaco com linha/debrum verde ao longo da abertura e dos botões -->
+                <path d="M 35 53 L 41 51 L 50 67 L 50 104 L 34 103 Z"
+                      fill="#19191f" stroke="#09090b" stroke-width="1.1" stroke-linejoin="round"/>
+                <path d="M 65 53 L 59 51 L 50 67 L 50 104 L 66 103 Z"
+                      fill="#16161c" stroke="#09090b" stroke-width="1.1" stroke-linejoin="round"/>
+                <!-- Linha verde-escura ao longo das lapelas e da carcela dos botões -->
+                <path d="M 41 51 L 50 67 L 50 104 M 59 51 L 50 67"
+                      fill="none" stroke="${greenTrim}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <!-- 3 Botões centrados ao longo da linha verde -->
+                <circle cx="50" cy="73" r="1.8" fill="#facc15" stroke="#854d0e" stroke-width="0.7"/>
+                <circle cx="50" cy="82" r="1.8" fill="#facc15" stroke="#854d0e" stroke-width="0.7"/>
+                <circle cx="50" cy="91" r="1.8" fill="#facc15" stroke="#854d0e" stroke-width="0.7"/>
+
+                <!-- Abas verticais longas da capa a emoldurar o casaco (sem fitas) -->
+                <path d="M 34 52 Q 19 56 14 72 L 8 108 L 35 108 L 36 58 Z"
+                      fill="url(#cloakFold_${idx})" stroke="${cloakEdge}" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M 66 52 Q 81 56 86 72 L 92 108 L 65 108 L 64 58 Z"
+                      fill="url(#cloakFold_${idx})" stroke="${cloakEdge}" stroke-width="2" stroke-linejoin="round"/>
+
+                <!-- Pregas verticais da capa longa -->
+                <path d="M 19 72 L 15 107 M 28 68 L 26 107 M 81 72 L 85 107 M 72 68 L 74 107"
+                      fill="none" stroke="#2e2e38" stroke-width="1.3" opacity="0.65" stroke-linecap="round"/>
+
+                <!-- Cabeção / romeira curta sobre os ombros -->
+                <path d="M 36 48 Q 20 49 12 58 L 16 69 Q 27 72 37 68 L 38 50 Z"
+                      fill="url(#shoulderCape_${idx})" stroke="${cloakEdge}" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M 64 48 Q 80 49 88 58 L 84 69 Q 73 72 63 68 L 62 50 Z"
+                      fill="url(#shoulderCape_${idx})" stroke="${cloakEdge}" stroke-width="1.8" stroke-linejoin="round"/>
+                <!-- Dobras nos ombros do cabeção -->
+                <path d="M 22 52 Q 20 60 22 68 M 78 52 Q 80 60 78 68"
+                      fill="none" stroke="#3f3f46" stroke-width="1.2" opacity="0.6" stroke-linecap="round"/>
+
+                <!-- CAPUZ PONTIAGUDO PUXADO (mantém o rosto totalmente oculto na sombra) -->
+                <g transform="rotate(${tilt} 50 31)">
+                    <!-- Contorno exterior pontiagudo no topo -->
+                    <path d="M 25 49
+                             C 22 35, 29 18, 46 6
+                             Q 50 3 54 6
+                             C 71 18, 78 35, 75 49
+                             Q 65 55 50 55
+                             Q 35 55 25 49 Z"
+                          fill="${cloakMid}" stroke="${cloakEdge}" stroke-width="2.1" stroke-linejoin="round"/>
+
+                    <!-- Vincos do tecido do capuz -->
+                    <path d="M 31 32 Q 35 19 47 9 M 69 32 Q 65 19 53 9"
+                          fill="none" stroke="#3f3f46" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/>
+
+                    <!-- Abertura interior escura (sem cara visível) -->
+                    <path d="M 32 46
+                             C 30 33, 36 20, 50 14
+                             C 64 20, 70 33, 68 46
+                             Q 59 51 50 51
+                             Q 41 51 32 46 Z"
+                          fill="url(#hoodVoid_${idx})" stroke="#09090b" stroke-width="1.8" stroke-linejoin="round"/>
+
+                    <!-- Sombra superior profunda da aba do capuz -->
+                    <path d="M 32 30 Q 50 23 68 30 Q 64 19 50 14 Q 36 19 32 30 Z"
+                          fill="${hoodShadow}" opacity="0.96"/>
+
+                    <!-- Interior totalmente sombreado -->
+                    <ellipse cx="50" cy="37" rx="12.5" ry="11.5" fill="#000000" opacity="0.82"/>
+
+                    ${dizzyMarks}
+                </g>
+            </svg>
+            `;
+        }
+
+        function playPenaltySound() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            [[220, 90], [165, 70]].forEach(([from, to]) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(from, now);
+                osc.frequency.exponentialRampToValueAtTime(to, now + 0.28);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            });
+        }
+
+        function whackTrajado(wrapper, node) {
+            const idx = parseInt(node.dataset.trajado || '0', 10);
+
+            score -= TRAJADO_PENALTY;
+            trajadosHit++;
+            scoreDisplay.textContent = score;
+            scoreDisplay.classList.remove('score-hit');
+            void scoreDisplay.offsetWidth;
+            scoreDisplay.classList.add('score-hit');
+            setTimeout(() => scoreDisplay.classList.remove('score-hit'), 450);
+
+            wrapper.classList.add('whacked');
+            node.innerHTML = getTrajadoSVG(idx, true);
+
+            playPenaltySound();
+
+            gameBoard.classList.remove('penalty-flash');
+            void gameBoard.offsetWidth;
+            gameBoard.classList.add('penalty-flash');
+
+            const popup = document.createElement('div');
+            popup.className = 'score-popup penalty';
+            popup.textContent = `−${TRAJADO_PENALTY}`;
+            wrapper.appendChild(popup);
+            setTimeout(() => popup.remove(), 700);
+
+            const dizzy = document.createElement('div');
+            dizzy.className = 'dizzy-effect';
+            dizzy.innerHTML = `
+                <svg viewBox="0 0 80 30" class="w-full" xmlns="http://www.w3.org/2000/svg">
+                    <text x="10" y="20" font-size="16">💢</text>
+                    <text x="34" y="18" font-size="14">🎓</text>
+                    <text x="56" y="20" font-size="16">💢</text>
+                </svg>
+            `;
+            wrapper.appendChild(dizzy);
+            setTimeout(() => dizzy.remove(), 380);
+
+            setTimeout(() => {
+                wrapper.classList.remove('up', 'whacked', 'golden');
+            }, 260);
+
+            // Pontuação negativa: o jogo pára
+            if (score < 0) {
+                isPlaying = false;
+                clearTimeout(peepTimer);
+                clearHideTimers();
+                clearInterval(countdownTimer);
+                setTimeout(() => endGame(true), 450);
+            }
+        }
+
+        // ============================================================
+        // 4. CONSTRUÇÃO DO TABULEIRO (Grelha 3x3)
+        // ============================================================
+        const holes = [];
+
+        function createBoard() {
+            gameBoard.innerHTML = '';
+            holes.length = 0;
+
+            for (let i = 0; i < 9; i++) {
+                const holeWrapper = document.createElement('div');
+                holeWrapper.className = 'hole-wrapper';
+                holeWrapper.dataset.index = i;
+
+                const pit = document.createElement('div');
+                pit.className = 'hole-pit';
+
+                const aluviao = document.createElement('div');
+                aluviao.className = 'aluviao';
+                aluviao.dataset.gender = 'rapaz';
+                aluviao.dataset.golden = 'false';
+                aluviao.dataset.hairStyle = 'fringe';
+                aluviao.dataset.hairColor = 'castanho';
+                aluviao.dataset.underwearColor = 'vermelho';
+                aluviao.innerHTML = getAluviaoSVG('rapaz', false, false, 'fringe', 'castanho', 'vermelho');
+
+                const frontLip = document.createElement('div');
+                frontLip.className = 'hole-front-lip';
+
+                aluviao.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    whackAluviao(holeWrapper, aluviao);
+                });
+
+                holeWrapper.appendChild(pit);
+                holeWrapper.appendChild(aluviao);
+                holeWrapper.appendChild(frontLip);
+                gameBoard.appendChild(holeWrapper);
+                holes.push({ wrapper: holeWrapper, aluviao });
+            }
+        }
+
+        createBoard();
+
+        // ============================================================
+        // 5. MARTELO PERSONALIZADO (Segue o rato e anima ao clicar)
+        // ============================================================
+        function updateHammerPosition(x, y) {
+            customHammer.style.left = `${x}px`;
+            customHammer.style.top = `${y}px`;
+        }
+
+        function triggerHammerSwing() {
+            customHammer.classList.remove('whacking');
+            void customHammer.offsetWidth;
+            customHammer.classList.add('whacking');
+            setTimeout(() => {
+                customHammer.classList.remove('whacking');
+            }, 110);
+        }
+
+        gameBoard.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'mouse') {
+                customHammer.style.display = 'block';
+                updateHammerPosition(e.clientX, e.clientY);
+            }
+        });
+
+        gameBoard.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse') {
+                customHammer.style.display = 'block';
+                updateHammerPosition(e.clientX, e.clientY);
+            }
+        });
+
+        gameBoard.addEventListener('pointerleave', (e) => {
+            if (e.pointerType === 'mouse') {
+                customHammer.style.display = 'none';
+            }
+        });
+
+        gameBoard.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse') {
+                updateHammerPosition(e.clientX, e.clientY);
+                triggerHammerSwing();
+            }
+        });
+
+        // ============================================================
+        // 6. LÓGICA DO JOGO & DIFICULDADE PROGRESSIVA
+        // ============================================================
+        function randomHole() {
+            const idx = Math.floor(Math.random() * holes.length);
+            if (idx === lastHoleIndex) return randomHole();
+            lastHoleIndex = idx;
+            return holes[idx];
+        }
+
+        function calculateSpeed() {
+            const elapsed = GAME_DURATION - timeLeft;
+            level = Math.min(5, Math.floor(elapsed / 12) + 1);
+            levelDisplay.textContent = level;
+
+            const minTime = Math.max(380, 900 - (level - 1) * 120);
+            const maxTime = Math.max(620, 1450 - (level - 1) * 180);
+            const factor = difficulty === 'dificil' ? 0.9 : 1; // modo difícil é ligeiramente mais rápido
+            return Math.round((Math.random() * (maxTime - minTime) + minTime) * factor);
+        }
+
+        let hideTimers = [];
+
+        function clearHideTimers() {
+            hideTimers.forEach(clearTimeout);
+            hideTimers = [];
+        }
+
+        // Dificuldades com trajados: Difícil e Extremo
+        function hasTrajados() {
+            return difficulty === 'dificil' || difficulty === 'extremo';
+        }
+
+        // Faz sair uma personagem (aluvião ou trajado) num buraco e agenda a sua saída
+        function spawnCharacter({ wrapper, aluviao }) {
+            const isTrajado = hasTrajados() && Math.random() < TRAJADO_CHANCE;
+            const isGolden = !isTrajado && Math.random() < 0.14;
+            const gender = Math.random() < 0.5 ? 'rapaz' : 'rapariga';
+            const { hairStyle, hairColor, underwearColor } = pickRandomAppearance(gender);
+
+            aluviao.dataset.gender = gender;
+            aluviao.dataset.golden = isGolden ? 'true' : 'false';
+            aluviao.dataset.hairStyle = hairStyle;
+            aluviao.dataset.hairColor = hairColor;
+            aluviao.dataset.underwearColor = underwearColor;
+            aluviao.dataset.kind = isTrajado ? 'trajado' : 'aluviao';
+            if (isTrajado) {
+                const tIdx = pickTrajadoIndex();
+                aluviao.dataset.trajado = tIdx;
+                aluviao.innerHTML = getTrajadoSVG(tIdx, false);
+            } else {
+                aluviao.innerHTML = getAluviaoSVG(gender, false, isGolden, hairStyle, hairColor, underwearColor);
+            }
+
+            wrapper.classList.remove('whacked', 'golden');
+            if (isGolden) wrapper.classList.add('golden');
+            wrapper.classList.add('up');
+
+            const baseSpeed = calculateSpeed();
+            const stayDuration = isGolden ? Math.max(420, Math.round(baseSpeed * 0.65)) : baseSpeed;
+
+            hideTimers.push(setTimeout(() => {
+                wrapper.classList.remove('up', 'golden');
+            }, stayDuration));
+
+            return stayDuration;
+        }
+
+        function peep() {
+            if (!isPlaying) return;
+
+            const first = randomHole();
+            const stays = [spawnCharacter(first)];
+
+            // Modo Extremo: à sorte (50/50), uma segunda personagem aparece ao mesmo tempo, noutro buraco
+            if (difficulty === 'extremo' && Math.random() < 0.5) {
+                let second;
+                do {
+                    second = holes[Math.floor(Math.random() * holes.length)];
+                } while (second === first);
+                stays.push(spawnCharacter(second));
+            }
+
+            playPopSound();
+
+            const pauseBeforeNext = Math.max(120, 360 - (level - 1) * 45);
+            peepTimer = setTimeout(peep, Math.max(...stays) + pauseBeforeNext);
+        }
+
+        function whackAluviao(wrapper, aluviao) {
+            if (!isPlaying) return;
+            if (!wrapper.classList.contains('up') || wrapper.classList.contains('whacked')) return;
+
+            ensureAudio();
+
+            if (aluviao.dataset.kind === 'trajado') {
+                whackTrajado(wrapper, aluviao);
+                return;
+            }
+
+            const isGolden = aluviao.dataset.golden === 'true';
+            const gender = aluviao.dataset.gender;
+            const hairStyle = aluviao.dataset.hairStyle || 'liso';
+            const hairColor = aluviao.dataset.hairColor || 'castanho';
+            const underwearColor = aluviao.dataset.underwearColor || 'vermelho';
+            const points = isGolden ? 25 : 10;
+
+            score += points;
+            aluvioesHit++;
+            scoreDisplay.textContent = score;
+
+            wrapper.classList.add('whacked');
+            aluviao.innerHTML = getAluviaoSVG(gender, true, isGolden, hairStyle, hairColor, underwearColor);
+
+            playBonkSound(isGolden);
+
+            gameBoard.classList.remove('bump');
+            void gameBoard.offsetWidth;
+            gameBoard.classList.add('bump');
+
+            const popup = document.createElement('div');
+            popup.className = `score-popup ${isGolden ? 'golden' : ''}`;
+            popup.textContent = `+${points}`;
+            wrapper.appendChild(popup);
+            setTimeout(() => popup.remove(), 700);
+
+            const dizzy = document.createElement('div');
+            dizzy.className = 'dizzy-effect';
+            dizzy.innerHTML = `
+                <svg viewBox="0 0 80 30" class="w-full" xmlns="http://www.w3.org/2000/svg">
+                    <text x="10" y="20" font-size="16">⭐</text>
+                    <text x="34" y="18" font-size="14">💿</text>
+                    <text x="56" y="20" font-size="16">⭐</text>
+                </svg>
+            `;
+            wrapper.appendChild(dizzy);
+            setTimeout(() => dizzy.remove(), 380);
+
+            setTimeout(() => {
+                wrapper.classList.remove('up', 'whacked', 'golden');
+            }, 260);
+        }
+
+        function startGame() {
+            ensureAudio();
+            score = 0;
+            timeLeft = GAME_DURATION;
+            level = 1;
+            isPlaying = true;
+            aluvioesHit = 0;
+            trajadosHit = 0;
+            lastHoleIndex = -1;
+
+            scoreDisplay.textContent = '0';
+            timeDisplay.textContent = `${timeLeft}s`;
+            levelDisplay.textContent = '1';
+
+            startOverlay.classList.add('hidden');
+            document.getElementById('quit-confirm-box').classList.add('hidden');
+            document.getElementById('quit-btn').classList.remove('hidden');
+            gameoverOverlay.classList.add('hidden');
+
+            holes.forEach(({ wrapper }) => {
+                wrapper.classList.remove('up', 'whacked', 'golden');
+            });
+
+            clearTimeout(peepTimer);
+            clearHideTimers();
+            clearInterval(countdownTimer);
+
+            peep();
+
+            countdownTimer = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = `${timeLeft}s`;
+
+                if (timeLeft <= 10) {
+                    timeDisplay.classList.remove('text-sky-300');
+                    timeDisplay.classList.add('text-rose-400');
+                } else {
+                    timeDisplay.classList.add('text-sky-300');
+                    timeDisplay.classList.remove('text-rose-400');
+                }
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame(disrespect = false) {
+            isPlaying = false;
+            clearTimeout(peepTimer);
+            clearHideTimers();
+            clearInterval(countdownTimer);
+            playGameOverSound();
+            document.getElementById('quit-btn').classList.add('hidden');
+            document.getElementById('quit-confirm-box').classList.add('hidden');
+
+            holes.forEach(({ wrapper }) => {
+                wrapper.classList.remove('up', 'whacked', 'golden');
+            });
+
+            let isNewRecord = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem(currentHighKey(), String(highScore));
+                highScoreDisplay.textContent = highScore;
+                isNewRecord = true;
+            }
+
+            finalScoreEl.textContent = score;
+            finalHighScoreEl.textContent = highScore;
+
+            if (isNewRecord) {
+                newRecordBadge.classList.remove('hidden');
+            } else {
+                newRecordBadge.classList.add('hidden');
+            }
+
+            // Mensagens personalizadas consoante a pontuação (0, Mau, Bom, Muito bom)
+            if (score === 0) {
+                gameoverMessage.textContent = 'Não estávamos à espera de outra coisa, realmente por que razão a CF queria dar uma martelada nos seus queridos aluviões?';
+            } else if (score < 100) {
+                gameoverMessage.textContent = 'Ainda te contiveste, mas ficamos chocados por quereres dar uma martelada nos teus queridos aluviões!';
+            } else if (score < 300) {
+                gameoverMessage.textContent = 'UAu, bom resultado! Mas será que valeu a pena acertar em tantos aluviões?';
+            } else {
+                gameoverMessage.textContent = 'Sem dó nem piedade! Devias ter mais carinho pelos teus aluviões, tenta não acertar em nenhum para a próxima.';
+            }
+
+            const statsEl = document.getElementById('gameover-stats');
+            if (hasTrajados()) {
+                statsEl.classList.remove('hidden');
+                statsEl.textContent = `Aluviões: ${aluvioesHit} · Trajados atingidos: ${trajadosHit} (−${trajadosHit * TRAJADO_PENALTY} pts)`;
+            } else {
+                statsEl.classList.add('hidden');
+            }
+
+            if (disrespect) {
+                gameoverMessage.textContent = 'Está a desrespeitar os trajados?';
+            }
+
+            gameoverOverlay.classList.remove('hidden');
+        }
+
+        // ============================================================
+        // 7. SELEÇÃO DE DIFICULDADE & SAÍDA SEGURA
+        // ============================================================
+        const HIGHSCORE_KEY_HARD = HIGHSCORE_KEY + '_dificil';
+        const HIGHSCORE_KEY_EXTREME = HIGHSCORE_KEY + '_extremo';
+        const modeBadge = document.getElementById('mode-badge');
+        const legendTrajado = document.getElementById('legend-trajado');
+        const menuBtn = document.getElementById('menu-btn');
+
+        function currentHighKey() {
+            if (difficulty === 'extremo') return HIGHSCORE_KEY_EXTREME;
+            return difficulty === 'dificil' ? HIGHSCORE_KEY_HARD : HIGHSCORE_KEY;
+        }
+
+        function setDifficulty(d) {
+            difficulty = d;
+            highScore = parseInt(localStorage.getItem(currentHighKey()) || '0', 10);
+            highScoreDisplay.textContent = highScore;
+
+            document.querySelectorAll('.diff-btn').forEach((b) => {
+                b.classList.toggle('active', b.dataset.diff === d);
+            });
+            legendTrajado.classList.toggle('hidden', d === 'normal');
+
+            if (d === 'extremo') {
+                modeBadge.textContent = '🔥 Modo Extremo · 1 ou 2 de cada vez';
+                modeBadge.className = 'text-center text-xs font-bold uppercase tracking-wider rounded-xl px-3 py-1.5 border bg-red-900/40 border-red-400/50 text-red-300';
+            } else if (d === 'dificil') {
+                modeBadge.textContent = '🎓 Modo Difícil · Trajados';
+                modeBadge.className = 'text-center text-xs font-bold uppercase tracking-wider rounded-xl px-3 py-1.5 border bg-amber-900/40 border-amber-400/50 text-amber-300';
+            } else {
+                modeBadge.textContent = '🌱 Modo Normal';
+                modeBadge.className = 'text-center text-xs font-bold uppercase tracking-wider rounded-xl px-3 py-1.5 border bg-emerald-950/60 border-emerald-700/50 text-emerald-300';
+            }
+        }
+
+        document.querySelectorAll('.diff-btn').forEach((b) => {
+            b.addEventListener('click', () => setDifficulty(b.dataset.diff));
+        });
+
+        menuBtn.addEventListener('click', () => {
+            gameoverOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+        });
+
+        // Sair a meio do jogo com painel de confirmação inline
+        const quitBtn = document.getElementById('quit-btn');
+        const quitConfirmBox = document.getElementById('quit-confirm-box');
+        const quitConfirmYes = document.getElementById('quit-confirm-yes');
+        const quitConfirmNo = document.getElementById('quit-confirm-no');
+
+        quitBtn.addEventListener('click', () => {
+            if (!isPlaying) return;
+            quitBtn.classList.add('hidden');
+            quitConfirmBox.classList.remove('hidden');
+        });
+
+        quitConfirmNo.addEventListener('click', () => {
+            quitConfirmBox.classList.add('hidden');
+            if (isPlaying) quitBtn.classList.remove('hidden');
+        });
+
+        quitConfirmYes.addEventListener('click', () => {
+            isPlaying = false;
+            clearTimeout(peepTimer);
+            clearHideTimers();
+            clearInterval(countdownTimer);
+
+            holes.forEach(({ wrapper }) => {
+                wrapper.classList.remove('up', 'whacked', 'golden');
+            });
+
+            score = 0;
+            timeLeft = GAME_DURATION;
+            level = 1;
+            scoreDisplay.textContent = '0';
+            timeDisplay.textContent = `${GAME_DURATION}s`;
+            timeDisplay.classList.remove('text-rose-400');
+            timeDisplay.classList.add('text-sky-300');
+            levelDisplay.textContent = '1';
+
+            quitConfirmBox.classList.add('hidden');
+            quitBtn.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+        });
+
+        document.getElementById('legend-trajado-preview').innerHTML = getTrajadoSVG(0, false);
+        setDifficulty('normal');
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
