@@ -6,7 +6,7 @@ A bola é substituída por um dos membros da CF à tua escolha!
 
 ## 🎮 Como jogar
 1. Abre o jogo no navegador (ou pelo link do GitHub Pages).
-2. Escolhe a **cara da Comissão de Faina** que queres usar como bola.
+2. Escolhe um **membro da Grandiosa Comissão de Faina** que queres usar como bola.
 3. Seleciona a **dificuldade** (`Fácil`, `Médio` ou `Difícil`).
 4. Clica em **Jogar**.
 
