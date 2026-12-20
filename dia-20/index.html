@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Pong de Natal da Comissão de Faina</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1b3b24 0%, #09120c 60%, #000 100%);
+      color: #fff;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Neve a cair no fundo */
+    #neve {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Luzes de Natal no topo */
+    .luzes {
+      display: flex;
+      justify-content: space-around;
+      margin: -25px -25px 15px -25px;
+      padding: 8px 10px 0;
+      border-bottom: 3px solid #2e4d36;
+    }
+    .luz {
+      width: 14px;
+      height: 18px;
+      border-radius: 50%;
+      animation: piscar 1.2s infinite alternate;
+    }
+    .luz:nth-child(4n+1) { background: #ff3b3b; box-shadow: 0 0 12px #ff3b3b; animation-delay: 0s; }
+    .luz:nth-child(4n+2) { background: #ffd700; box-shadow: 0 0 12px #ffd700; animation-delay: 0.4s; }
+    .luz:nth-child(4n+3) { background: #2ecc71; box-shadow: 0 0 12px #2ecc71; animation-delay: 0.8s; }
+    .luz:nth-child(4n+4) { background: #3498db; box-shadow: 0 0 12px #3498db; animation-delay: 0.2s; }
+
+    @keyframes piscar {
+      from { opacity: 0.45; transform: scale(0.9); }
+      to   { opacity: 1;    transform: scale(1.1); }
+    }
+
+    canvas#jogo {
+      border: 6px solid #c0392b;
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.25);
+      background: #000;
+      display: none;
+      cursor: none;
+      z-index: 2;
+    }
+
+    #menu {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      border: 4px solid #d4af37;
+      background: rgba(15, 25, 18, 0.92);
+      padding: 25px;
+      max-width: 660px;
+      border-radius: 10px;
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
+    }
+
+    h1 {
+      color: #ffd700;
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+      margin-top: 5px;
+    }
+
+    .grelha {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin: 20px 0;
+    }
+
+    .cartao {
+      border: 2px solid #2e4d36;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .cartao:hover {
+      border-color: #d4af37;
+    }
+    .cartao.selecionado {
+      border-color: #ff3b3b;
+      background: rgba(192, 57, 43, 0.3);
+      box-shadow: 0 0 12px rgba(255, 59, 59, 0.6);
+      transform: scale(1.05);
+    }
+    .cartao img {
+      width: 75px;
+      height: 75px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ffd700;
+      display: block;
+      margin: 0 auto 6px;
+    }
+    .cartao span {
+      font-size: 13px;
+    }
+
+    .dificuldades {
+      margin: 15px 0 20px;
+    }
+    .btn-dif {
+      background: #112217;
+      color: #fff;
+      border: 2px solid #2e4d36;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-family: monospace;
+      cursor: pointer;
+      margin: 0 5px;
+      border-radius: 5px;
+    }
+    .btn-dif:hover {
+      border-color: #ffd700;
+    }
+    .btn-dif.ativo {
+      background: #1e8449;
+      color: #fff;
+      border-color: #ffd700;
+      font-weight: bold;
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
+    }
+
+    #btnJogar {
+      background: #c0392b;
+      color: #fff;
+      border: 2px solid #ffd700;
+      padding: 12px 38px;
+      font-size: 18px;
+      font-family: monospace;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: 0.2s;
+    }
+    #btnJogar:hover {
+      background: #e74c3c;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Neve a cair -->
+  <canvas id="neve"></canvas>
+
+  <!-- Menu Inicial -->
+  <div id="menu">
+    <div class="luzes" id="luzesTopo"></div>
+    <h1>🎄 PONG DA COMISSÃO DE FAINA 🎅</h1>
+    <p>❄️ 1. Escolhe o membro da CF para ser a bola: ❄️</p>
+    <div id="grelhaCaras" class="grelha"></div>
+
+    <p>🎁 2. Escolhe a dificuldade: 🎁</p>
+    <div class="dificuldades">
+      <button class="btn-dif" onclick="mudarDificuldade('facil', this)">FÁCIL</button>
+      <button class="btn-dif ativo" onclick="mudarDificuldade('medio', this)">MÉDIO</button>
+      <button class="btn-dif" onclick="mudarDificuldade('dificil', this)">DIFÍCIL</button>
+    </div>
+
+    <button id="btnJogar" onclick="iniciarJogo()">🎮 JOGAR 🎮</button>
+    <p style="font-size: 12px; color: #b7d5bf; margin-top: 15px;">
+      Controlos: Rato ou Setas (↑ ↓) / (W S)
+    </p>
+  </div>
+
+  <!-- Ecrã do Jogo -->
+  <canvas id="jogo" width="800" height="500"></canvas>
+
+  <script>
+    // GERAR LUZES DE NATAL NO MENU
+    const luzesTopo = document.getElementById('luzesTopo');
+    for (let i = 0; i < 16; i++) {
+      const l = document.createElement('div');
+      l.className = 'luz';
+      luzesTopo.appendChild(l);
+    }
+
+    // EFEITO DE NEVE NO FUNDO
+    const neveCanvas = document.getElementById('neve');
+    const nctx = neveCanvas.getContext('2d');
+    function ajustarNeve() {
+      neveCanvas.width = window.innerWidth;
+      neveCanvas.height = window.innerHeight;
+    }
+    ajustarNeve();
+    window.addEventListener('resize', ajustarNeve);
+
+    const flocos = Array.from({ length: 70 }, () => ({
+      x: Math.random() * neveCanvas.width,
+      y: Math.random() * neveCanvas.height,
+      r: Math.random() * 3 + 1.5,
+      v: Math.random() * 1.5 + 0.5
+    }));
+
+    function animarNeve() {
+      if (menu.style.display === 'none') return; // Para quando o jogo começa
+      nctx.clearRect(0, 0, neveCanvas.width, neveCanvas.height);
+      nctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      flocos.forEach(f => {
+        nctx.beginPath();
+        nctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        nctx.fill();
+        f.y += f.v;
+        f.x += Math.sin(f.y * 0.02) * 0.5;
+        if (f.y > neveCanvas.height) {
+          f.y = -5;
+          f.x = Math.random() * neveCanvas.width;
+        }
+      });
+      requestAnimationFrame(animarNeve);
+    }
+
+    // LISTA DAS 11 FOTOS (na mesma pasta que este ficheiro pong.html)
+    const membros = [
+      { nome: "Mestre Roldão",  ficheiro: "CF/1.png" },
+      { nome: "Mestre Varela",  ficheiro: "CF/2.png" },
+      { nome: "Mestre Panças",  ficheiro: "CF/3.png" },
+      { nome: "Mestre Rita",  ficheiro: "CF/4.png" },
+      { nome: "Mestre Machado",  ficheiro: "CF/5.png" },
+      { nome: "Marnoto Barreira",  ficheiro: "CF/6.png" },
+      { nome: "Marnoto Sid",  ficheiro: "CF/7.png" },
+      { nome: "Salineira Mariana",  ficheiro: "CF/8.png" },
+      { nome: "Moça Neiis",  ficheiro: "CF/9.png" },
+      { nome: "Moço Xuta", ficheiro: "CF/10.png" },
+      { nome: "Moço Cálix", ficheiro: "CF/11.png" }
+    ];
+
+    const niveis = {
+      facil:   { velBola: 3.0, velCpu: 2.4, aceleracao: 1.02 },
+      medio:   { velBola: 4.0, velCpu: 3.3, aceleracao: 1.04 },
+      dificil: { velBola: 5.0, velCpu: 4.2, aceleracao: 1.05 }
+    };
+
+    let configAtual = niveis.medio;
+
+    function mudarDificuldade(nivel, botao) {
+      configAtual = niveis[nivel];
+      document.querySelectorAll('.btn-dif').forEach(b => b.classList.remove('ativo'));
+      botao.classList.add('ativo');
+    }
+
+    const grelha = document.getElementById('grelhaCaras');
+    const canvas = document.getElementById('jogo');
+    const ctx = canvas.getContext('2d');
+    const menu = document.getElementById('menu');
+
+    let caraImg = new Image();
+    let caraEscolhida = membros[0].ficheiro;
+    caraImg.src = caraEscolhida;
+
+    membros.forEach((m, index) => {
+      const div = document.createElement('div');
+      div.className = 'cartao' + (index === 0 ? ' selecionado' : '');
+      div.innerHTML = `<img src="${m.ficheiro}" alt="${m.nome}"><span>${m.nome}</span>`;
+      div.onclick = () => {
+        document.querySelectorAll('.cartao').forEach(c => c.classList.remove('selecionado'));
+        div.classList.add('selecionado');
+        caraEscolhida = m.ficheiro;
+        caraImg.src = caraEscolhida;
+      };
+      grelha.appendChild(div);
+    });
+
+    // Inicia a neve no menu
+    animarNeve();
+
+    // Variáveis do jogo
+    const raqueteLargura = 12;
+    const raqueteAltura = 90;
+    let jogadorY = canvas.height / 2 - raqueteAltura / 2;
+    let cpuY = canvas.height / 2 - raqueteAltura / 2;
+
+    let bola = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      raio: 22,
+      vx: 4,
+      vy: 3,
+      angulo: 0
+    };
+
+    let pontosJogador = 0;
+    let pontosCpu = 0;
+    let teclas = {};
+
+    window.addEventListener('keydown', e => teclas[e.key] = true);
+    window.addEventListener('keyup', e => teclas[e.key] = false);
+
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      jogadorY = e.clientY - rect.top - raqueteAltura / 2;
+    });
+
+    function iniciarJogo() {
+      menu.style.display = 'none';
+      neveCanvas.style.display = 'none';
+      canvas.style.display = 'block';
+      document.body.style.background = '#000';
+      resetBola();
+      loop();
+    }
+
+    function resetBola() {
+      bola.x = canvas.width / 2;
+      bola.y = canvas.height / 2;
+      bola.vx = (Math.random() > 0.5 ? 1 : -1) * configAtual.velBola;
+      bola.vy = (Math.random() * 4) - 2;
+    }
+
+    function atualizar() {
+      if ((teclas['ArrowUp'] || teclas['w'] || teclas['W']) && jogadorY > 0) jogadorY -= 7;
+      if ((teclas['ArrowDown'] || teclas['s'] || teclas['S']) && jogadorY < canvas.height - raqueteAltura) jogadorY += 7;
+
+      if (jogadorY < 0) jogadorY = 0;
+      if (jogadorY > canvas.height - raqueteAltura) jogadorY = canvas.height - raqueteAltura;
+
+      const centroCpu = cpuY + raqueteAltura / 2;
+      if (centroCpu < bola.y - 15) cpuY += configAtual.velCpu;
+      else if (centroCpu > bola.y + 15) cpuY -= configAtual.velCpu;
+
+      bola.x += bola.vx;
+      bola.y += bola.vy;
+      bola.angulo += 0.08;
+
+      if (bola.y - bola.raio < 0 || bola.y + bola.raio > canvas.height) {
+        bola.vy *= -1;
+      }
+
+      if (bola.x - bola.raio < 20 + raqueteLargura &&
+          bola.y > jogadorY &&
+          bola.y < jogadorY + raqueteAltura &&
+          bola.vx < 0) {
+        bola.vx *= -configAtual.aceleracao;
+        bola.vy += (Math.random() - 0.5) * 2;
+      }
+
+      if (bola.x + bola.raio > canvas.width - 20 - raqueteLargura &&
+          bola.y > cpuY &&
+          bola.y < cpuY + raqueteAltura &&
+          bola.vx > 0) {
+        bola.vx *= -configAtual.aceleracao;
+      }
+
+      if (bola.x - bola.raio < 0) {
+        pontosCpu++;
+        resetBola();
+      } else if (bola.x + bola.raio > canvas.width) {
+        pontosJogador++;
+        resetBola();
+      }
+    }
+
+    function desenhar() {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#aaa';
+      for (let i = 0; i < canvas.height; i += 30) {
+        ctx.fillRect(canvas.width / 2 - 4, i, 8, 18);
+      }
+
+      ctx.font = 'bold 60px monospace';
+      ctx.fillText(pontosJogador, canvas.width / 2 - 80, 70);
+      ctx.fillText(pontosCpu, canvas.width / 2 + 45, 70);
+
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(20, jogadorY, raqueteLargura, raqueteAltura);
+      ctx.fillRect(canvas.width - 20 - raqueteLargura, cpuY, raqueteLargura, raqueteAltura);
+
+      ctx.save();
+      ctx.translate(bola.x, bola.y);
+      ctx.rotate(bola.angulo);
+      if (caraImg.complete && caraImg.naturalWidth > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, bola.raio, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(caraImg, -bola.raio, -bola.raio, bola.raio * 2, bola.raio * 2);
+      } else {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-10, -10, 20, 20);
+      }
+      ctx.restore();
+    }
+
+    function loop() {
+      atualizar();
+      desenhar();
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
