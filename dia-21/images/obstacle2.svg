@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="128" viewBox="0 0 120 128">
+  <!-- boia de salvação (aro), de pé no chão -->
+  <ellipse cx="60" cy="123" rx="44" ry="4.5" fill="rgba(23,48,59,.22)"/>
+  <path d="M97.5 99.5 Q60.0 107.7 22.5 99.5" fill="none" stroke="#17303b" stroke-width="5.6" stroke-linecap="round"/><path d="M22.5 99.5 Q14.3 62.0 22.5 24.5" fill="none" stroke="#17303b" stroke-width="5.6" stroke-linecap="round"/><path d="M22.5 24.5 Q60.0 16.3 97.5 24.5" fill="none" stroke="#17303b" stroke-width="5.6" stroke-linecap="round"/><path d="M97.5 24.5 Q105.7 62.0 97.5 99.5" fill="none" stroke="#17303b" stroke-width="5.6" stroke-linecap="round"/><path d="M97.5 99.5 Q60.0 107.7 22.5 99.5" fill="none" stroke="#f3ead8" stroke-width="3.2" stroke-linecap="round"/><path d="M22.5 99.5 Q14.3 62.0 22.5 24.5" fill="none" stroke="#f3ead8" stroke-width="3.2" stroke-linecap="round"/><path d="M22.5 24.5 Q60.0 16.3 97.5 24.5" fill="none" stroke="#f3ead8" stroke-width="3.2" stroke-linecap="round"/><path d="M97.5 24.5 Q105.7 62.0 97.5 99.5" fill="none" stroke="#f3ead8" stroke-width="3.2" stroke-linecap="round"/>
+  <path fill-rule="evenodd" d="M8 62 a52 52 0 1 0 104 0 a52 52 0 1 0 -104 0 Z M34 62 a26 26 0 1 1 52 0 a26 26 0 1 1 -52 0 Z" fill="#f26b2a" stroke="#17303b" stroke-width="3.5"/>
+  <path d="M103.1 91.1 L89.1 105.1 L70.6 85.7 L83.7 72.6 Z" fill="#fbf8f1" stroke="#17303b" stroke-width="2"/><path d="M30.9 105.1 L16.9 91.1 L36.3 72.6 L49.4 85.7 Z" fill="#fbf8f1" stroke="#17303b" stroke-width="2"/><path d="M16.9 32.9 L30.9 18.9 L49.4 38.3 L36.3 51.4 Z" fill="#fbf8f1" stroke="#17303b" stroke-width="2"/><path d="M89.1 18.9 L103.1 32.9 L83.7 51.4 L70.6 38.3 Z" fill="#fbf8f1" stroke="#17303b" stroke-width="2"/>
+  <!-- volume: sombra em baixo à direita, brilho em cima à esquerda -->
+  <path d="M92.2 102.6 A52 52 0 0 0 111.0 72.4" fill="none" stroke="rgba(23,48,59,.25)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M19.4 49.0 A43 43 0 0 1 44.4 24.6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="97.5" cy="99.5" r="3.4" fill="#f3ead8" stroke="#17303b" stroke-width="1.6"/><circle cx="22.5" cy="99.5" r="3.4" fill="#f3ead8" stroke="#17303b" stroke-width="1.6"/><circle cx="22.5" cy="24.5" r="3.4" fill="#f3ead8" stroke="#17303b" stroke-width="1.6"/><circle cx="97.5" cy="24.5" r="3.4" fill="#f3ead8" stroke="#17303b" stroke-width="1.6"/>
+  <!-- ponta da corda solta no chão -->
+  <path d="M22.5 99.5 Q8 120 -4 122" fill="none" stroke="#c79a5b" stroke-width="3" stroke-linecap="round"/>
+</svg>

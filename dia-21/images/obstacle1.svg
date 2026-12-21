@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="150" viewBox="0 0 80 150">
+  <!-- farol (miniatura) -->
+  <ellipse cx="40" cy="145" rx="34" ry="4" fill="rgba(23,48,59,.22)"/>
+  <!-- base de pedra -->
+  <path d="M10 144 L14 128 L66 128 L70 144 Z" fill="#b9a985" stroke="#17303b" stroke-width="3" stroke-linejoin="round"/>
+  <!-- torre -->
+  <defs><clipPath id="t"><path d="M18 128 L26 40 L54 40 L62 128 Z"/></clipPath></defs>
+  <g clip-path="url(#t)">
+    <rect x="0" y="40" width="80" height="90" fill="#fbf8f1"/>
+    <rect x="0" y="58" width="80" height="12" fill="#d8432f"/>
+    <rect x="0" y="92" width="80" height="12" fill="#d8432f"/>
+    <path d="M44 40 L54 40 L62 128 L48 128 Z" fill="rgba(23,48,59,.12)"/>
+  </g>
+  <path d="M18 128 L26 40 L54 40 L62 128 Z" fill="none" stroke="#17303b" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="35" y="112" width="10" height="16" rx="5" fill="#33434a" stroke="#17303b" stroke-width="2"/>
+  <rect x="36" y="78" width="8" height="9" rx="2" fill="#24505f"/>
+  <!-- varanda -->
+  <rect x="20" y="35" width="40" height="7" rx="2" fill="#33434a" stroke="#17303b" stroke-width="2.5"/>
+  <!-- lanterna com luz -->
+  <circle cx="40" cy="24" r="16" fill="rgba(255,230,140,.45)"/>
+  <rect x="29" y="18" width="22" height="17" fill="#ffe58a" stroke="#17303b" stroke-width="3"/>
+  <path d="M40 18 L40 35" stroke="#17303b" stroke-width="2"/>
+  <!-- cúpula -->
+  <path d="M26 19 Q40 2 54 19 Z" fill="#d8432f" stroke="#17303b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M40 6 L40 1" stroke="#17303b" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="140" viewBox="0 0 160 140">
+  <!-- banca de tripas -->
+  <ellipse cx="80" cy="135" rx="74" ry="5" fill="rgba(23,48,59,.22)"/>
+  <!-- postes -->
+  <rect x="16" y="34" width="7" height="100" fill="#8a5a2b" stroke="#17303b" stroke-width="2.5"/>
+  <rect x="137" y="34" width="7" height="100" fill="#8a5a2b" stroke="#17303b" stroke-width="2.5"/>
+  <!-- toldo às riscas -->
+  <defs><clipPath id="tl"><path d="M6 36 L20 8 L140 8 L154 36 Z"/></clipPath></defs>
+  <g clip-path="url(#tl)">
+    <rect x="0" y="0" width="160" height="40" fill="#fbf8f1"/>
+    <g fill="#d8432f"><rect x="0" y="0" width="20" height="40"/><rect x="40" y="0" width="20" height="40"/><rect x="80" y="0" width="20" height="40"/><rect x="120" y="0" width="20" height="40"/></g>
+  </g>
+  <path d="M6 36 L20 8 L140 8 L154 36 Z" fill="none" stroke="#17303b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M6 36 Q16 46 26 36 Q36 46 46 36 Q56 46 66 36 Q76 46 86 36 Q96 46 106 36 Q116 46 126 36 Q136 46 146 36 Q150 42 154 36" fill="#d8432f" stroke="#17303b" stroke-width="2.5"/>
+  <!-- placa -->
+  <rect x="44" y="52" width="72" height="20" rx="3" fill="#fff4dc" stroke="#17303b" stroke-width="2.5"/>
+  <text x="80" y="67" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="14" fill="#17303b">TRIPAS</text>
+  <!-- bancada -->
+  <rect x="10" y="94" width="140" height="40" rx="3" fill="#c79a5b" stroke="#17303b" stroke-width="3"/>
+  <path d="M10 104 H150 M10 118 H150" stroke="#8a5a2b" stroke-width="2"/>
+  <!-- chapa e tripas enroladas -->
+  <rect x="22" y="86" width="56" height="8" rx="2" fill="#33434a" stroke="#17303b" stroke-width="2"/>
+  <g stroke="#17303b" stroke-width="2"><ellipse cx="96" cy="86" rx="13" ry="7" fill="#e2b06a"/><ellipse cx="124" cy="86" rx="13" ry="7" fill="#e2b06a"/><ellipse cx="110" cy="78" rx="13" ry="7" fill="#eabd78"/></g>
+  <g fill="none" stroke="#a8743a" stroke-width="1.6"><path d="M88 86 Q96 80 104 86"/><path d="M116 86 Q124 80 132 86"/><path d="M102 78 Q110 72 118 78"/></g>
+  <!-- vapor -->
+  <g fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.5" stroke-linecap="round"><path d="M38 82 Q34 76 40 72"/><path d="M54 82 Q50 76 56 72"/></g>
+</svg>

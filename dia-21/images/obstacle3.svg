@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="92" viewBox="0 0 144 92">
+  <!-- monte de sal das salinas -->
+  <ellipse cx="72" cy="86" rx="66" ry="5" fill="rgba(23,48,59,.22)"/>
+  <!-- rodo de madeira espetado no monte -->
+  <path d="M100 40 L128 6" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M118 2 L136 14" stroke="#6b4420" stroke-width="7" stroke-linecap="round"/>
+  <path d="M6 86 Q24 60 46 34 Q60 16 72 14 Q86 16 100 34 Q122 60 138 86 Z" fill="#fbf8f1" stroke="#17303b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- lado na sombra -->
+  <path d="M72 14 Q86 16 100 34 Q122 60 138 86 L84 86 Q86 50 72 14 Z" fill="#dfe6ea"/>
+  <!-- grãos e brilho -->
+  <path d="M40 52 Q52 36 62 26" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#c4d0d6"><circle cx="30" cy="74" r="2"/><circle cx="48" cy="66" r="1.6"/><circle cx="62" cy="78" r="2"/><circle cx="96" cy="70" r="1.8"/><circle cx="112" cy="78" r="2"/><circle cx="88" cy="56" r="1.6"/><circle cx="58" cy="44" r="1.4"/></g>
+  <path d="M6 86 Q24 60 46 34 Q60 16 72 14 Q86 16 100 34 Q122 60 138 86 Z" fill="none" stroke="#17303b" stroke-width="4" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tag Along!</title>
+<style>
+  :root { --ink:#17303b; --cream:#fff4dc; --red:#d8432f; --slab:Rockwell,"Rockwell Nova","Roboto Slab","Trebuchet MS",serif; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--ink); font-family:"Trebuchet MS",Verdana,sans-serif; }
+  canvas { display:block; width:100vw; height:100vh; height:100dvh; touch-action:none; }
+  #panel { position:fixed; inset:0; display:grid; place-items:center; padding:20px; pointer-events:none; }
+  #panel[hidden] { display:none; }
+  #card { pointer-events:auto; background:var(--cream); color:var(--ink); width:min(460px,100%); max-height:100%; overflow:auto;
+          padding:26px 30px 28px; border:4px solid var(--ink); border-radius:6px; }
+  #card.win { border-color:#e7b43c; box-shadow:0 0 0 6px var(--ink), 0 0 60px #e7b43c; }
+  h1 { font:800 clamp(34px,7vw,50px)/1 var(--slab); margin:0 0 12px; color:var(--red); overflow-wrap:anywhere; }
+  #card.win h1 { color:#1f7a5c; }
+  p { margin:0 0 10px; font-size:16px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; }
+  button { margin-top:10px; font:700 19px var(--slab); color:var(--cream); background:var(--ink); border:0; border-radius:4px; padding:12px 26px; cursor:pointer; }
+  button:hover { background:var(--red); }
+  button:focus-visible { outline:3px solid var(--red); outline-offset:3px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel"><div id="card"><h1 id="title">A carregar…</h1><p id="text"></p><button id="go" hidden>Jogar</button></div></div>
+
+<!-- Everything you can change (characters, images, difficulty) is in config.js -->
+<script src="config.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), g = cv.getContext("2d");
+const INK = "#17303b", CREAM = "#fff4dc", RED = "#d8432f", GOLD = "#e7b43c";
+const SLAB = 'Rockwell,"Rockwell Nova","Roboto Slab","Trebuchet MS",serif';
+
+const DEFAULTS = {
+  title: "Tag Along!", startingQueue: 1, baseSpeed: 370, maxSpeed: 640, speedRampPerSecond: 4.5, speedPerMember: 7,
+  gravity: 3000, jumpVelocity: 700, maxJumpHoldMs: 250, runFrameMs: 135, opposingSpeed: 75,
+  queueSpacing: 40, characterWidth: 70, characterHeight: 88, catchWidth: 96, catchHeight: 120, showNames: true, nameSize: 8,
+  chances: { walker: 1, vehicle: 1, obstacle: 1, pit: 1, canal: 1, flyer: 1 }, boatDeckY: 14, boatDrift: 16,
+  gapMin: 1.0, gapMax: 1.7, poopChance: 0.35, canalGapMin: 0.25, canalGapMax: 0.33, twoBoatChance: 0.55, pitWidth: 0.5
+};
+let S, CH, OB, VE, FL, BO;       // settings, characters, obstacles, vehicles, flyers, boats
+let W = 960, H = 540, GY = 430;  // view size and ground line, in game units
+let state = "loading", G = null;
+
+/* ---------- images ---------- */
+const images = {};
+// Big photos are shrunk once at load so drawing them every frame stays fast.
+function shrink(im) {
+  const max = 360, iw = im.naturalWidth, ih = im.naturalHeight;
+  if (!iw || !ih || Math.max(iw, ih) <= max) return im;
+  let src = im, w = iw, h = ih;
+  while (Math.max(w, h) > max) {
+    const k = Math.max(0.5, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, w, h); src = c;
+  }
+  return src;
+}
+function loadImage(src) {
+  if (!src || images[src]) return;
+  return new Promise(done => {
+    const im = new Image();
+    im.onload = () => { try { images[src] = /\.svg$/i.test(src) ? im : shrink(im); } catch (e) { images[src] = im; } done(); };
+    im.onerror = () => { console.warn("Imagem não encontrada: " + src); done(); };
+    im.src = src;
+  });
+}
+// Fits an image inside a w*h box, centred on x and standing on y, without stretching it.
+function sprite(src, x, y, w, h, label) {
+  const im = images[src];
+  if (!im) {
+    g.fillStyle = GOLD; g.fillRect(x - w / 2, y - h, w, h);
+    g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x - w / 2, y - h, w, h);
+    text(label || "?", x, y - h / 2 + 4, 12, INK, "center", w - 6);
+    return y - h;
+  }
+  const iw = im.naturalWidth || im.width || w, ih = im.naturalHeight || im.height || h, k = Math.min(w / iw, h / ih);
+  g.drawImage(im, x - iw * k / 2, y - ih * k, iw * k, ih * k);
+  return y - ih * k;
+}
+function text(s, x, y, size, color, align = "left", max) {
+  g.font = `800 ${size}px ${SLAB}`; g.fillStyle = color; g.textAlign = align;
+  g.fillText(s, x, y, max);
+}
+
+/* ---------- sound ---------- */
+let ac = null, muted = false;
+function beep(f0, f1, t, type = "square", v = 0.05) {
+  if (muted || !ac) return;
+  const o = ac.createOscillator(), a = ac.createGain(), n = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f1, n + t);
+  a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(0.0001, n + t);
+  o.connect(a).connect(ac.destination); o.start(); o.stop(n + t);
+}
+
+/* ---------- game state ---------- */
+let best = 0;
+try { best = +localStorage.getItem("tagalong-best") || 0; } catch (e) {}
+
+function newGame() {
+  G = { cam: 0, speed: S.baseSpeed, t: 0, queue: [], ents: [], jumps: [], jumpBase: 0, bits: [], notes: [],
+        source: null, spawnX: W + 250, lastEnd: 0, script: ["walker", "obstacle", "walker", "pit", "flyer", "walker"],
+        peak: 0, buffer: 0, shake: 0, won: false, drops: [], splats: [], lastKind: null };
+  for (let i = 0; i < Math.max(1, Math.min(S.startingQueue, CH.length)); i++) join(leaderX() - i * S.queueSpacing, 0);
+  G.notes = [];
+}
+const leaderX = () => W * 0.5;
+const spacing = () => Math.min(S.queueSpacing, (leaderX() - 40) / Math.max(1, G.queue.length - 1));
+const have = () => new Set(G.queue.map(m => m.c));
+
+// Who comes next: the first character in the config that is not in the queue yet.
+function nextChar() {
+  const got = have();
+  const i = CH.findIndex((_, k) => !got.has(k));
+  return i < 0 ? null : i;
+}
+function join(sx, y, c = nextChar()) {
+  if (c === null || have().has(c)) c = nextChar();
+  if (c === null) return false;
+  const x = G.cam + sx;
+  G.queue.push({ c, sx, y, vy: 0, air: y < 0, jump: null, held: 0, safe: 0.7, phase: Math.random(),
+                 ev: G.jumps.filter(j => j.x <= x).length + G.jumpBase });
+  G.peak = Math.max(G.peak, G.queue.length);
+  note("+ " + CH[c].name, sx, -110, "#1f7a5c");
+  if (G.queue.length >= CH.length) G.won = true;
+  return true;
+}
+function note(s, sx, y, color) { G.notes.push({ s, x: G.cam + sx, y, color, t: 1.1 }); }
+function burst(x, y, colors, n = 14) {
+  for (let i = 0; i < n; i++) G.bits.push({ x, y, vx: G.speed * 0.6 + (Math.random() - 0.5) * 420, vy: -Math.random() * 480 - 60,
+    r: 3 + Math.random() * 5, c: colors[i % colors.length], t: 0.8 });
+}
+
+/* ---------- spawning ---------- */
+function pick(list) {
+  let r = Math.random() * list.reduce((a, o) => a + (o.spawnWeight ?? 1), 0);
+  return list.find(o => (r -= o.spawnWeight ?? 1) < 0) || list[0];
+}
+// What comes next on the road. Every kind has its own weight in settings.chances (equal weights = same chance).
+// Never the same kind twice in a row, and only one person to catch on the road at a time.
+function canSpawn(k) {
+  if (k === "walker") return !G.source && nextChar() !== null;
+  if (k === "vehicle") return VE.length > 0;
+  if (k === "obstacle") return OB.length > 0;
+  if (k === "flyer") return FL.length > 0;
+  if (k === "canal") return BO.length > 0;
+  return k === "pit";
+}
+function chooseKind() {
+  const C = { ...DEFAULTS.chances, ...S.chances };
+  let opts = Object.keys(C).filter(k => C[k] > 0 && canSpawn(k));
+  if (opts.length > 1) opts = opts.filter(k => k !== G.lastKind);
+  if (!opts.length) opts = ["pit"];
+  let r = Math.random() * opts.reduce((a, k) => a + C[k], 0);
+  const kind = opts.find(k => (r -= C[k]) < 0) || opts[0];
+  return (G.lastKind = kind);
+}
+function spawn() {
+  while (G.spawnX < G.cam + W + 300) {
+    let kind = G.script.shift();
+    if (kind === "walker" && (G.source || nextChar() === null)) kind = null;
+    if (kind === "flyer" && !FL.length) kind = null;
+    if (!kind) kind = chooseKind();
+    const x = G.spawnX, e = { kind, x, min: G.lastEnd + 90, w: 0 };
+    if (kind === "pit") e.w = 120 + Math.random() * Math.max(0, G.speed * S.pitWidth - 120);
+    if (kind === "obstacle") { e.d = pick(OB); e.w = e.d.width; e.h = e.d.height; }
+    if (kind === "vehicle") {
+      // Prefer vehicles you can almost knock over; if none, the smallest one (jump over it or onto its roof).
+      const cars = VE.filter(v => v.required <= G.queue.length + 2);
+      e.d = cars.length ? pick(cars) : VE.reduce((a, v) => v.required < a.required ? v : a);
+      e.w = e.d.width; e.h = e.d.height;
+    }
+    if (kind === "walker") {
+      e.w = S.catchWidth * 0.5; e.h = S.catchHeight; e.c = nextChar(); G.source = e;
+      // Not caught yet: shows "catchName" from the config (e.g. "Lodo Varela") instead of the rank.
+      e.label = CH[e.c].catchName || CH[e.c].name;
+    }
+    if (kind === "flyer") {
+      e.d = pick(FL); e.w = e.d.width; e.h = e.d.height; e.ph = Math.random() * 6;
+      // low: jump over it. high: stay on the ground and run under it.
+      e.bot = e.d.altitude === "high" ? -(S.characterHeight * 0.85 + 22) : -16;
+    }
+    if (kind === "canal") {
+      // A wide canal: jump onto the moliceiros, then on to the far bank.
+      e.kind = "pit"; e.big = true;
+      const gap = () => G.speed * (S.canalGapMin + Math.random() * (S.canalGapMax - S.canalGapMin));
+      let cx = x + gap();
+      for (let n = Math.random() < S.twoBoatChance ? 2 : 1; n > 0; n--) {
+        const d = pick(BO), b = { kind: "boat", d, x: cx, w: d.width, h: d.height, ph: Math.random() * 6 };
+        G.ents.push(b); cx += b.w + gap();
+      }
+      e.w = cx - x;
+    }
+    G.ents.push(e);
+    G.lastEnd = x + e.w;
+    G.spawnX = G.lastEnd + G.speed * (S.gapMin + Math.random() * (S.gapMax - S.gapMin));
+  }
+}
+
+/* ---------- simulation, fixed 120 steps per second ---------- */
+let holding = false;
+function press() { if (state === "play") { holding = true; G.buffer = 0.13; } }
+function release() {
+  holding = false;
+  const j = G && G.jumps[G.jumps.length - 1];
+  if (j && j.end === Infinity && G.queue[0]) j.end = G.cam + G.queue[0].sx;
+}
+const pitAt = x => G.ents.find(e => e.kind === "pit" && x > e.x + 8 && x < e.x + e.w - 8);
+// The surface you can stand on: a vehicle roof or a moliceiro deck.
+function surface(e) {
+  if (e.kind === "boat") {
+    const o = e.x + S.boatDrift * Math.sin(G.t * 0.9 + e.ph);
+    return { l: o + e.w * 0.1, r: o + e.w * 0.9, top: S.boatDeckY + 4 * Math.sin(G.t * 2.3 + e.ph), o };
+  }
+  return { l: e.x, r: e.x + e.w, top: -e.h, o: e.x };
+}
+const standable = e => e.kind === "boat" || (e.kind === "vehicle" && !e.gone);
+
+function lose(m, why) {
+  const i = G.queue.indexOf(m); if (i < 0) return;
+  G.queue.splice(i, 1);
+  G.shake = 0.25;
+  note("- " + CH[m.c].name, m.sx, Math.min(m.y, 0) - 100, RED);
+  if (why === "poop") { burst(G.cam + m.sx, m.y - 60, ["#fbf8f1", "#c4d0d6", "#5a6b72"]); beep(500, 90, 0.35, "sawtooth", 0.08); }
+  else if (why === "water") { burst(G.cam + m.sx, 60, ["#9fdcd8", "#e8fbf6"]); beep(300, 70, 0.3, "sine", 0.12); }
+  else { burst(G.cam + m.sx, m.y - 30, [RED, GOLD, CREAM]); beep(180, 50, 0.25, "sawtooth", 0.07); }
+}
+
+function step(dt) {
+  G.t += dt; G.shake = Math.max(0, G.shake - dt); G.buffer -= dt;
+  G.speed = Math.min(S.maxSpeed, S.baseSpeed + S.speedRampPerSecond * G.t + S.speedPerMember * Math.max(0, G.queue.length - 1));
+  G.cam += G.speed * dt;
+  spawn();
+
+  // The front runner jumps now; everyone behind repeats that jump at the same spot.
+  const lead = G.queue[0];
+  if (lead && !lead.air && G.buffer > 0 && lead.ev >= G.jumpBase + G.jumps.length) {
+    G.buffer = 0;
+    G.jumps.push({ x: G.cam + lead.sx, end: holding ? Infinity : G.cam + lead.sx });
+    beep(260, 520, 0.12);
+  }
+
+  const gap = spacing();
+  for (let i = 0; i < G.queue.length; i++) {
+    const m = G.queue[i], target = leaderX() - i * gap, d = target - m.sx;
+    m.sx += Math.sign(d) * Math.min(Math.abs(d), (d > 0 ? 130 : 240) * dt);
+    m.safe -= dt;
+    const x = G.cam + m.sx;
+
+    while (m.ev < G.jumpBase + G.jumps.length) {
+      const j = G.jumps[m.ev - G.jumpBase];
+      if (j && x < j.x) break;
+      if (m.air && j && x - j.x < 25) break;
+      m.ev++;
+      if (j && !m.air) { m.vy = -S.jumpVelocity; m.air = true; m.jump = j; m.held = 0; m.roof = null; }
+    }
+
+    if (m.air) {
+      const boosting = m.jump && m.held < S.maxJumpHoldMs / 1000 && x < m.jump.end;
+      if (boosting) m.held += dt; else { m.jump = null; m.vy += S.gravity * dt; }
+      const before = m.y;
+      m.y += m.vy * dt;
+      if (m.vy > 0) {
+        for (const e of G.ents) if (standable(e)) {
+          const s = surface(e);
+          if (x > s.l - 8 && x < s.r + 8 && before <= s.top + 14 && m.y >= s.top) { m.y = s.top; m.vy = 0; m.air = false; m.roof = e; }
+        }
+        if (m.air && before <= 6 && m.y >= 0 && !pitAt(x)) { m.y = 0; m.vy = 0; m.air = false; }
+      }
+    } else if (m.roof) {
+      const s = surface(m.roof);
+      if (m.roof.gone || x < s.l - 8 || x > s.r + 8) { m.roof = null; m.air = true; m.vy = 0; }
+      else m.y = s.top;
+    } else if (pitAt(x)) { m.air = true; m.vy = 60; m.jump = null; }
+  }
+  for (const m of [...G.queue]) if (m.y > 90) lose(m, "water");
+
+  // Contacts
+  const hw = S.characterWidth * 0.22, tall = S.characterHeight * 0.85;
+  for (const e of G.ents) {
+    if (e.kind === "walker") {
+      e.x = Math.max(e.min, e.x - S.opposingSpeed * dt);
+      if (!e.gone && have().has(e.c)) {           // someone else brought this person in already
+        const n = nextChar();
+        if (n === null) e.gone = true; else { e.c = n; e.label = CH[n].catchName || CH[n].name; }
+      }
+    }
+    if (e.kind === "vehicle" && !e.gone) e.x = Math.max(e.min, e.x + (e.d.speed || 0) * dt);
+    if (e.kind === "flyer") e.x += (e.d.speed || 0) * dt;
+    if (e.fly) { e.fly.t += dt; continue; }
+    if (e.gone || e.kind === "pit" || e.kind === "boat") continue;
+    for (const m of [...G.queue]) {
+      const x = G.cam + m.sx, top = m.y - tall;
+      if (e.kind === "flyer") {
+        const bot = e.bot + 5 * Math.sin(G.t * 4 + e.ph), ftop = bot - e.h * 0.72;
+        if (x + hw < e.x + e.w * 0.15 || x - hw > e.x + e.w * 0.85 || m.y <= ftop || top >= bot || m.safe > 0) continue;
+        e.gone = true; e.fly = { t: 0 }; lose(m); break;
+      }
+      const inset = e.kind === "obstacle" ? e.w * 0.14 : 0, eTop = -e.h * (e.kind === "obstacle" ? 0.85 : 1);
+      if (x + hw < e.x + inset || x - hw > e.x + e.w - inset || m.y <= eTop || top > 0) continue;
+      if (e.kind === "walker") {
+        e.gone = true; join(m.sx + 14, 0, e.c); beep(520, 880, 0.14, "triangle", 0.1); break;
+      }
+      if (e.kind === "vehicle") {
+        if (m.roof === e || m.y <= eTop + 16) continue;
+        e.gone = true;
+        if (G.queue.length >= e.d.required) {
+          e.fly = { t: 0 }; beep(120, 300, 0.3, "sawtooth", 0.07);
+          burst(e.x + 20, -40, [GOLD, CREAM], 18);
+          for (let k = 0; k < (e.d.passengers || 0); k++) join(m.sx + 30 + k * 26, 0);
+        } else { e.bumped = true; note("Precisas de " + e.d.required, m.sx, -150, RED); lose(m); }
+        break;
+      }
+      if (m.safe > 0) continue;
+      e.gone = true;
+      for (const v of G.queue.slice(G.queue.indexOf(m), G.queue.indexOf(m) + (e.d.damage || 1))) lose(v);
+      break;
+    }
+  }
+
+  // High gulls: when the queue runs underneath, sometimes one lets go on somebody's head.
+  for (const e of G.ents) if (e.kind === "flyer" && e.d.altitude === "high" && !e.gone && !e.rolled && G.queue.length) {
+    const gx = e.x + e.w / 2, lead = G.cam + G.queue[0].sx;
+    if (gx > lead) continue;
+    e.rolled = true;
+    if (Math.random() < S.poopChance) {
+      const under = G.queue.filter(m => !m.air && Math.abs(G.cam + m.sx - gx) < 140);
+      const m = under[Math.floor(Math.random() * under.length)] || G.queue[0];
+      G.drops.push({ m, y: e.bot + 5 * Math.sin(G.t * 4 + e.ph), vy: 60 });
+    }
+  }
+  for (const d of G.drops) {
+    d.vy += 1700 * dt; d.y += d.vy * dt;
+    if (!G.queue.includes(d.m)) { d.done = true; continue; }
+    if (d.y >= d.m.y - S.characterHeight * 0.8) {
+      d.done = true; G.splats.push({ x: G.cam + d.m.sx, t: 1.2 });
+      note("Cocó!", d.m.sx, -150, "#5a6b72"); lose(d.m, "poop");
+    }
+  }
+  G.drops = G.drops.filter(d => !d.done);
+  for (const sp of G.splats) sp.t -= dt;
+  G.splats = G.splats.filter(sp => sp.t > 0);
+
+  // Housekeeping
+  const tail = G.queue.length ? G.queue[G.queue.length - 1].sx : 0;
+  if (G.source && (G.source.gone || G.source.x + G.source.w < G.cam + tail - 40)) G.source = null;
+  G.ents = G.ents.filter(e => e.x + e.w > G.cam - 200 && !(e.fly && e.fly.t > 1.6));
+  while (G.jumps.length > 1 && G.jumps[0].x < G.cam - 60) { G.jumps.shift(); G.jumpBase++; }
+  for (const b of G.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1300 * dt; }
+  G.bits = G.bits.filter(b => b.t > 0);
+  for (const n of G.notes) { n.t -= dt; n.y -= 45 * dt; n.x += G.speed * dt; }
+  G.notes = G.notes.filter(n => n.t > 0);
+  if (G.won && G.queue.length >= CH.length) win();
+  else if (!G.queue.length) gameOver();
+}
+
+/* ---------- drawing ---------- */
+const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+function layer(speed, size, fn) {
+  const off = (G ? G.cam : 0) * speed, first = Math.floor(off / size) - 1;
+  for (let i = first; i * size - off < W + size; i++) fn(i * size - off, i);
+}
+function background() {
+  const sky = g.createLinearGradient(0, 0, 0, GY);
+  sky.addColorStop(0, "#2f8f98"); sky.addColorStop(0.62, "#f3c583"); sky.addColorStop(1, "#f7dfae");
+  g.fillStyle = sky; g.fillRect(-20, -20, W + 40, H + 40);
+  g.fillStyle = "#fff1c9"; g.beginPath(); g.arc(W * 0.78, GY - 230, 46, 0, 7); g.fill();
+  layer(0.08, 260, (x, i) => {                       // salt heaps on the horizon
+    const h = 60 + hash(i) * 60;
+    g.fillStyle = "#fdf3e1"; g.beginPath(); g.moveTo(x, GY - 40); g.lineTo(x + 105, GY - 40 - h); g.lineTo(x + 210, GY - 40); g.fill();
+    g.fillStyle = "#e4c9a4"; g.beginPath(); g.moveTo(x + 105, GY - 40 - h); g.lineTo(x + 210, GY - 40); g.lineTo(x + 130, GY - 40); g.fill();
+  });
+  g.fillStyle = "#5fb0ac"; g.fillRect(-20, GY - 42, W + 40, 60);
+  const paint = ["#c9503d", "#2d6f8e", "#3d8a63", "#d99a2b", "#7a4b78"];
+  layer(0.32, 132, (x, i) => {                       // striped beach houses
+    const h = 105 + Math.floor(hash(i + 5) * 3) * 22, w = 112, y = GY - h, c = paint[Math.floor(hash(i) * paint.length)];
+    if (hash(i + 40) < 0.14) return;
+    g.fillStyle = CREAM; g.beginPath(); g.moveTo(x, GY); g.lineTo(x, y); g.lineTo(x + w / 2, y - 42); g.lineTo(x + w, y); g.lineTo(x + w, GY); g.fill();
+    g.save(); g.clip(); g.fillStyle = c; for (let s = 0; s < w; s += 16) g.fillRect(x + s, y - 50, 8, h + 60); g.restore();
+    g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.moveTo(x - 7, y + 5); g.lineTo(x + w / 2, y - 44); g.lineTo(x + w + 7, y + 5); g.stroke();
+    g.fillStyle = CREAM; g.fillRect(x + 36, y + 18, 40, 38); g.fillStyle = "#24505f"; g.fillRect(x + 41, y + 23, 30, 28);
+  });
+  g.fillStyle = "rgba(247,223,174,.34)"; g.fillRect(-20, GY - 200, W + 40, 200);
+}
+function ground() {
+  const cam = G ? G.cam : 0, pits = G ? G.ents.filter(e => e.kind === "pit") : [];
+  g.fillStyle = "#2b7f86"; g.fillRect(-20, GY + 26, W + 40, H);
+  g.strokeStyle = "#7cc4bf"; g.lineWidth = 3;
+  layer(1, 60, x => { g.beginPath(); g.moveTo(x, GY + 40); g.quadraticCurveTo(x + 15, GY + 33, x + 30, GY + 40); g.stroke(); });
+  let from = -20;
+  const slab = (a, b) => {
+    if (b <= a) return;
+    g.save(); g.beginPath(); g.rect(a, GY, b - a, H - GY + 20); g.clip();
+    g.fillStyle = "#efe3c8"; g.fillRect(a, GY, b - a, H);
+    g.fillStyle = "#33434a";                          // wave-pattern paving
+    const L = 120, o = -(cam % L) - L;
+    for (let r = 0; r < Math.ceil((H - GY) / 44); r++) {
+      const y = GY + 26 + r * 44; g.beginPath(); g.moveTo(o, y);
+      for (let x = o; x < W + L; x += 10) g.lineTo(x, y + 9 * Math.sin((x - o) / L * Math.PI * 2 + r));
+      for (let x = W + L; x > o; x -= 10) g.lineTo(x, y + 16 + 9 * Math.sin((x - o) / L * Math.PI * 2 + r));
+      g.fill();
+    }
+    g.fillStyle = "#b9a985"; g.fillRect(a, GY, b - a, 8);
+    g.restore();
+    g.fillStyle = "#8c7c5c"; if (a > -20) g.fillRect(a, GY, 6, H); if (b < W + 20) g.fillRect(b - 6, GY, 6, H);
+  };
+  for (const p of pits) { slab(from, p.x - cam); from = Math.max(from, p.x + p.w - cam); }
+  slab(from, W + 20);
+}
+function waterFront() {                              // water in front of hulls and people falling in
+  for (const p of G.ents) if (p.kind === "pit") {
+    const a = p.x - G.cam + 6, b = p.x + p.w - G.cam - 6;
+    g.fillStyle = "rgba(43,127,134,.78)"; g.fillRect(a, GY + 34, b - a, 80);
+    g.strokeStyle = "#9fdcd8"; g.lineWidth = 3; g.beginPath();
+    for (let x = a; x <= b; x += 6) g.lineTo(x, GY + 34 + 3 * Math.sin((x + G.cam) / 18 + G.t * 3));
+    g.stroke();
+  }
+}
+// Name tag: white blocky text on a see-through dark box, floating above the head.
+function nameTag(name, x, y) {
+  if (!S.showNames) return;
+  const z = S.nameSize;
+  g.font = `bold ${z}px "Courier New", Consolas, monospace`; g.textAlign = "center";
+  const w = g.measureText(name).width + z * 0.8, h = z * 1.35;
+  x = Math.min(Math.max(x, w / 2 + 4), W - w / 2 - 4);
+  g.fillStyle = "rgba(20,20,20,.42)"; g.fillRect(Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h));
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillText(name, x + 1.5, y - h * 0.26 + 1.5);
+  g.fillStyle = "#fff"; g.fillText(name, x, y - h * 0.26);
+}
+function drawMember(m) {
+  const c = CH[m.c], frame = m.air ? 1 : Math.floor(G.t * 1000 / S.runFrameMs + m.phase * 2) % 2;
+  g.globalAlpha = m.safe > 0 && Math.floor(m.safe * 14) % 2 ? 0.55 : 1;
+  m.top = sprite(c.sprites[frame], m.sx, GY + m.y + 3, S.characterWidth, S.characterHeight, c.name);
+  g.globalAlpha = 1;
+}
+function draw() {
+  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  if (G && G.shake > 0) g.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
+  background(); ground();
+  if (!G) return;
+  for (const m of G.queue) if (m.y > 0 && !m.roof) drawMember(m);   // people dropping into the canal
+  for (const e of G.ents) if (e.kind === "boat") {
+    const s = surface(e);
+    sprite(e.d.image, s.o - G.cam + e.w / 2, GY + s.top + (e.d.deckHeight || 0), e.w, e.h, e.d.name);
+  }
+  waterFront();
+  for (const e of G.ents) {
+    const x = e.x - G.cam + e.w / 2;
+    if (e.kind === "obstacle" && !e.gone) sprite(e.d.image, x, GY + 3, e.w, e.h, e.d.name);
+    if (e.kind === "walker" && !e.gone) {             // third sprite: walking towards the queue
+      const c = CH[e.c], y = GY + 3 - Math.abs(Math.sin(G.t * 9)) * 4;
+      const top = sprite(c.sprites[2], x, y, S.catchWidth, S.catchHeight, c.name);
+      nameTag(e.label || c.name, x, top - 4);
+    }
+    if (e.kind === "flyer") {
+      const sp = e.d.sprites || [e.d.image], f = sp[Math.floor(G.t * 7 + e.ph) % sp.length];
+      let y = GY + e.bot + 5 * Math.sin(G.t * 4 + e.ph), fx = x;
+      if (e.fly) { fx += e.fly.t * 260; y -= e.fly.t * 380; }
+      else { g.fillStyle = "rgba(23,48,59,.18)"; g.beginPath(); g.ellipse(x, GY + 4, e.w * 0.3, 4, 0, 0, 7); g.fill(); }
+      sprite(f, fx, y, e.w, e.h, e.d.name);
+    }
+    if (e.kind === "vehicle") {
+      g.save();
+      if (e.fly) { const t = e.fly.t; g.translate(x + t * 520, GY - e.h / 2 - 620 * t + 760 * t * t); g.rotate(t * 5); sprite(e.d.image, 0, e.h / 2, e.w, e.h, e.d.name); }
+      else {
+        g.globalAlpha = e.bumped ? 0.4 : 1; sprite(e.d.image, x, GY + 3, e.w, e.h, e.d.name);
+        if (!e.bumped) {
+          const ok = G.queue.length >= e.d.required, y = GY - e.h - 26;
+          g.fillStyle = ok ? "#1f7a5c" : RED; g.fillRect(x - 36, y - 17, 72, 26);
+          text(G.queue.length + " / " + e.d.required, x, y + 3, 18, CREAM, "center");
+        }
+      }
+      g.restore();
+    }
+  }
+  for (let i = G.queue.length - 1; i >= 0; i--) if (!(G.queue[i].y > 0 && !G.queue[i].roof)) drawMember(G.queue[i]);
+  // Tags are staggered in as many rows as needed so that neighbours in the queue don't overlap.
+  g.font = `bold ${S.nameSize}px "Courier New", Consolas, monospace`;
+  const widest = Math.max(0, ...G.queue.map(m => g.measureText(CH[m.c].name).width + S.nameSize));
+  const rows = Math.max(1, Math.min(4, Math.ceil((widest + 4) / Math.max(1, spacing()))));
+  G.queue.forEach((m, i) => {
+    if (!(m.y > 0 && !m.roof)) nameTag(CH[m.c].name, m.sx, (m.top ?? GY + m.y - S.characterHeight) - 4 - (i % rows) * (S.nameSize * 1.6));
+  });
+  for (const d of G.drops) if (G.queue.includes(d.m)) {
+    const x = d.m.sx, y = GY + d.y;
+    g.fillStyle = "#fbf8f1"; g.strokeStyle = INK; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, y - 10); g.quadraticCurveTo(x + 7, y, x, y + 4); g.quadraticCurveTo(x - 7, y, x, y - 10); g.fill(); g.stroke();
+  }
+  for (const sp of G.splats) {
+    g.globalAlpha = Math.min(1, sp.t * 2); g.fillStyle = "#fbf8f1"; g.strokeStyle = "#5a6b72"; g.lineWidth = 1.5;
+    const x = sp.x - G.cam;
+    g.beginPath(); g.ellipse(x, GY + 4, 14, 4, 0, 0, 7); g.fill(); g.stroke();
+    for (const k of [-12, -4, 6, 13]) { g.beginPath(); g.arc(x + k, GY + 1 - Math.abs(k) * 0.2, 2.2, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  for (const b of G.bits) { g.fillStyle = b.c; g.fillRect(b.x - G.cam, GY + b.y, b.r, b.r); }
+  for (const n of G.notes) { g.globalAlpha = Math.min(1, n.t * 2); g.lineWidth = 5; g.strokeStyle = CREAM; g.lineJoin = "round";
+    g.font = `800 20px ${SLAB}`; g.textAlign = "center"; const nx = Math.min(Math.max(n.x - G.cam, 90), W - 90);
+    g.strokeText(n.s, nx, GY + n.y); text(n.s, nx, GY + n.y, 20, n.color, "center"); g.globalAlpha = 1; }
+  hud();
+}
+function hud() {
+  g.fillStyle = INK; g.fillRect(16, 16, 190, 58); g.fillRect(W - 170, 16, 154, 58);
+  text(Math.floor(G.cam / 40) + " m", 30, 42, 22, CREAM);
+  text("Comissão de Faina " + G.queue.length + " / " + CH.length, 30, 64, 15, "#f3c583");
+  const t = Math.floor(G.t), cs = Math.floor(G.t * 10) % 10;
+  text(Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0") + "." + cs, W - 93, 56, 30, CREAM, "center");
+}
+
+/* ---------- screens and input ---------- */
+function panel(title, body, btn, isWin) {
+  $("title").textContent = title; $("text").textContent = body; $("go").textContent = btn || ""; $("go").hidden = !btn;
+  $("card").classList.toggle("win", !!isWin); $("panel").hidden = false;
+}
+function start() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+  if (state !== "pause") newGame();
+  state = "play"; $("panel").hidden = true; $("go").blur(); last = performance.now(); acc = 0;
+}
+function saveBest(m) {
+  const record = m > best;
+  if (record) { best = m; try { localStorage.setItem("tagalong-best", m); } catch (e) {} }
+  return record;
+}
+function gameOver() {
+  state = "over"; holding = false; overAt = performance.now();
+  const m = Math.floor(G.cam / 40), record = saveBest(m);
+  panel("Ficaste sem ninguém!", `Correste ${m} m e chegaste a ter ${G.peak} de ${CH.length} da Comissão de Faina.\n${record ? "Novo recorde de distância!" : "Recorde: " + best + " m"}`, "Tentar outra vez");
+}
+function win() {
+  state = "over"; holding = false; overAt = performance.now();
+  const m = Math.floor(G.cam / 40), s = Math.round(G.t); saveBest(m);
+  for (let i = 0; i < 4; i++) beep(440 * (1 + i * 0.25), 880 * (1 + i * 0.25), 0.25 + i * 0.1, "triangle", 0.08);
+  panel("Ganhaste!", `Juntaste ${CH.length === 1 ? "a única personagem" : "todas as " + CH.length + " personagens"} da Comissão de Faina!\n${m} m em ${Math.floor(s / 60)} min ${s % 60} s.`, "Jogar outra vez", true);
+}
+function pause() { if (state === "play") { release(); state = "pause"; panel("Pausa", "A Comissão de Faina está a recuperar o fôlego.", "Continuar"); } }
+let last = 0, acc = 0, overAt = 0;
+$("go").onclick = start;
+const canStart = () => state === "ready" || state === "pause" || (state === "over" && performance.now() - overAt > 600);
+addEventListener("keydown", e => {
+  if (["Space", "ArrowUp", "KeyW", "Enter"].includes(e.code)) {
+    e.preventDefault(); if (e.repeat) return;
+    if (state === "play") press(); else if (canStart()) start();
+  } else if (e.code === "KeyP" || e.code === "Escape") { if (state === "pause") start(); else pause(); }
+  else if (e.code === "KeyM") muted = !muted;
+});
+addEventListener("keyup", e => { if (["Space", "ArrowUp", "KeyW", "Enter"].includes(e.code)) release(); });
+cv.addEventListener("pointerdown", e => { e.preventDefault(); press(); });
+addEventListener("pointerup", release); addEventListener("pointercancel", release);
+addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1), iw = innerWidth, ih = innerHeight, k = Math.min(ih / 540, iw / 720);
+  W = iw / k; H = ih / k; GY = H - 110 - Math.max(0, H - 540) * 0.35;
+  cv.width = iw * dpr; cv.height = ih * dpr;
+}
+addEventListener("resize", resize);
+
+function frame(now) {
+  if (state === "play") {
+    acc += Math.min(0.1, (now - last) / 1000);
+    while (acc >= 1 / 120 && state === "play") { step(1 / 120); acc -= 1 / 120; }
+  }
+  last = now; draw(); requestAnimationFrame(frame);
+}
+
+(async () => {
+  resize();
+  try {
+    const c = window.GAME_CONFIG;
+    if (!c) throw new Error("Não consegui ler o config.js. Procura uma vírgula ou aspa em falta.");
+    S = { ...DEFAULTS, ...c.settings }; CH = c.characters || []; OB = c.obstacles || []; VE = c.vehicles || [];
+    FL = c.flyers || []; BO = c.boats || [];
+    if (!CH.length) throw new Error('O config.js precisa de pelo menos uma personagem em "characters".');
+    const bad = CH.find(x => !Array.isArray(x.sprites) || x.sprites.length < 3);
+    if (bad) throw new Error(`"${bad.name || bad.id}" precisa de 3 imagens: corrida 1, corrida 2, a vir no sentido contrário.`);
+    $("text").textContent = "A preparar as imagens…";
+    await Promise.all([...CH.flatMap(x => x.sprites), ...OB.map(o => o.image), ...VE.map(v => v.image),
+                       ...FL.flatMap(f => f.sprites || [f.image]), ...BO.map(b => b.image)].map(loadImage));
+    document.title = S.title; state = "ready";
+    panel(S.title, `Junta as ${CH.length} personagens da Comissão de Faina para ganhar. Choca com quem vem em sentido contrário para se juntar a ti.\n\nSalta os canais, os obstáculos e as gaivotas baixas, mas não saltes debaixo das gaivotas altas. Nos canais grandes salta de moliceiro em moliceiro.\n\nSaltar: Espaço, ↑, clique ou toque (mantém para saltar mais alto).\nP pausa, M tira o som.`, "Jogar");
+  } catch (e) { panel("Problema no config", e.message); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
