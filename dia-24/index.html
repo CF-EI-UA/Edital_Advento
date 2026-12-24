@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dia 24 — Para a nossa querida CF | Aluviões de EI</title>
+  <meta
+    name="description"
+    content="A última prenda do Calendário de Advento, feita por todos os Aluviões de Engenharia Informática em Aveiro para a nossa querida Comissão de Faina (CF)."
+  />
+
+  <!-- Cartão que aparece quando se partilha o link (WhatsApp e afins). Os endereços têm de ser completos -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_PT" />
+  <meta property="og:url" content="https://cf-ei-ua.github.io/Edital_Advento/dia-24/" />
+  <meta property="og:title" content="Para a nossa querida CF" />
+  <meta property="og:description" content="A última prenda do advento, feita por todos os vossos aluviões." />
+  <meta property="og:image" content="https://cf-ei-ua.github.io/Edital_Advento/dia-24/assets/icons/partilha.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Um envelope vermelho com selo dourado, entre casinhas às riscas cobertas de neve" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Ícone do separador (pinheiro entre chavetas). O ?v=6 obriga o browser a esquecer o ícone antigo -->
+  <link rel="icon" href="assets/icons/favicon-32.png?v=6" type="image/png" sizes="32x32" />
+  <link rel="icon" href="assets/icons/favicon.png?v=6" type="image/png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=6" />
+
+  <!-- Google Fonts: Great Vibes (títulos/assinaturas), Playfair Display (carta/legendas), Poppins (UI limpa) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Poppins:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/prendas.css?v=4" />
+  <link rel="stylesheet" href="css/enfeites.css?v=4" />
+  <link rel="stylesheet" href="css/momentos.css?v=1" />
+
+  <!-- Ficheiros de dados separados para ser fácil contribuir no GitHub (sem type="module" para funcionar via file://) -->
+  <script src="dados/config.js?v=10" defer></script>
+  <script src="dados/fotos.js?v=4" defer></script>
+  <script src="dados/dedicatorias.js?v=9" defer></script>
+  <script src="dados/prendas.js?v=5" defer></script>
+  <script src="js/prendas.js?v=4" defer></script>
+  <script src="js/script.js?v=9" defer></script>
+  <script src="dados/momentos.js?v=1" defer></script>
+  <script src="js/momentos.js?v=1" defer></script>
+  <script src="js/recado.js?v=4" defer></script>
+</head>
+<body class="is-locked">
+  <!-- A neve cai por trás dos cartões; os confetis e as faíscas douradas ficam por cima -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="faiscas-canvas" aria-hidden="true"></canvas>
+
+  <!-- Grinalda de luzinhas de Natal interativas no topo -->
+  <header class="fairy-lights-wrap" aria-label="Luzinhas de Natal interativas">
+    <svg class="fairy-wire" viewBox="0 0 1200 72" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M-10,12 Q100,48 200,20 T400,22 T600,20 T800,24 T1000,19 T1210,16"
+        fill="none"
+        stroke="rgba(21, 53, 40, 0.85)"
+        stroke-width="3.6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M-10,12 Q100,48 200,20 T400,22 T600,20 T800,24 T1000,19 T1210,16"
+        fill="none"
+        stroke="rgba(198, 145, 53, 0.5)"
+        stroke-width="1.2"
+      />
+    </svg>
+    <div id="fairy-lights" class="fairy-lights" role="group" aria-label="Lâmpadas de Natal clicáveis"></div>
+  </header>
+
+  <div id="floating-words" class="floating-words" aria-live="polite"></div>
+
+  <!-- =========================================================================
+       1. ECRÃ INICIAL — "ENVELOPE-PRENDA PARA A NOSSA QUERIDA CF"
+       ========================================================================= -->
+  <section id="gift-screen" class="gift-screen" aria-label="Abrir prenda de Natal para a Comissão de Faina">
+    <div class="gift-paper-frame" aria-hidden="true"></div>
+
+    <svg class="corner-sprig sprig-tl" viewBox="0 0 180 180" aria-hidden="true">
+      <path d="M8,16 Q60,26 112,78" fill="none" stroke="#1f4d3a" stroke-width="3" stroke-linecap="round" />
+      <path d="M22,24 L14,48 M36,30 L28,58 M52,38 L46,68 M68,48 L64,78 M86,60 L82,88" stroke="#153528" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M24,20 L48,14 M38,28 L66,22 M54,36 L84,32 M70,48 L100,46" stroke="#285f48" stroke-width="2.2" stroke-linecap="round" />
+      <circle cx="44" cy="36" r="5" fill="#9f1f2c" />
+      <circle cx="54" cy="43" r="4.5" fill="#c42e3c" />
+      <circle cx="46" cy="48" r="4.2" fill="#9f1f2c" />
+      <circle cx="78" cy="58" r="3.6" fill="#c69135" />
+    </svg>
+
+    <svg class="corner-sprig sprig-tr" viewBox="0 0 180 180" aria-hidden="true">
+      <path d="M8,16 Q60,26 112,78" fill="none" stroke="#1f4d3a" stroke-width="3" stroke-linecap="round" />
+      <path d="M22,24 L14,48 M36,30 L28,58 M52,38 L46,68 M68,48 L64,78 M86,60 L82,88" stroke="#153528" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M24,20 L48,14 M38,28 L66,22 M54,36 L84,32 M70,48 L100,46" stroke="#285f48" stroke-width="2.2" stroke-linecap="round" />
+      <circle cx="44" cy="36" r="5" fill="#9f1f2c" />
+      <circle cx="54" cy="43" r="4.5" fill="#c42e3c" />
+      <circle cx="46" cy="48" r="4.2" fill="#9f1f2c" />
+      <circle cx="78" cy="58" r="3.6" fill="#c69135" />
+    </svg>
+
+    <!-- Casinhas da Costa Nova (no telemóvel aparece só uma fila, mais pequena) -->
+    <picture class="vila vila-esquerda" aria-hidden="true">
+      <source media="(max-width: 640px)" srcset="assets/enfeites/costa-nova-mini.svg" />
+      <img src="assets/enfeites/costa-nova-esquerda.svg" alt="" width="430" height="222" />
+    </picture>
+    <div class="vila vila-direita" aria-hidden="true">
+      <img src="assets/enfeites/costa-nova-direita.svg" alt="" width="430" height="222" />
+    </div>
+    <div class="vila vila-chao" aria-hidden="true"><img src="assets/enfeites/chao-de-neve.svg" alt="" /></div>
+
+    <div class="gift-stage">
+      <p class="gift-eyebrow">Calendário de Advento · Aluviões de EI · Aveiro</p>
+      <h1 class="gift-title">Para a nossa querida CF</h1>
+
+      <button
+        id="gift-box-btn"
+        class="envelope-btn"
+        type="button"
+        aria-label="Desembrulhar a prenda do Dia 24 — Feliz Natal"
+      >
+        <span class="gift-burst-light" aria-hidden="true"></span>
+
+        <span class="envelope-wrap" aria-hidden="true">
+          <span class="envelope-letter-peek">
+            <span class="peek-ornament">✦</span>
+            <span class="peek-text">Feliz Natal, CF!</span>
+            <span class="peek-sub">Aveiro · 24 Dez</span>
+          </span>
+
+          <span class="envelope-body">
+            <span class="envelope-pocket-left"></span>
+            <span class="envelope-pocket-right"></span>
+            <span class="envelope-pocket-bottom"></span>
+            <span class="envelope-ribbon-h"></span>
+            <span class="envelope-ribbon-v"></span>
+          </span>
+
+          <span class="envelope-flap">
+            <span class="flap-outer"></span>
+            <span class="flap-inner"></span>
+          </span>
+
+          <span class="envelope-wax-seal">
+            <span class="seal-ring">24</span>
+          </span>
+
+          <span class="gift-tag">
+            <span class="tag-string"></span>
+            <span class="tag-hole"></span>
+            <span class="tag-label-top">Dia 24</span>
+            <span class="tag-label-main">Feliz Natal</span>
+          </span>
+        </span>
+      </button>
+
+      <p class="gift-subtitle">A última prenda — feita por todos nós</p>
+      <p class="gift-hint">
+        <span class="hint-sparkle" aria-hidden="true">✦</span>
+        Cliquem ou toquem no envelope para desembrulhar
+        <span class="hint-sparkle" aria-hidden="true">✦</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       CONTEÚDO PRINCIPAL
+       ========================================================================= -->
+  <main id="main-content" class="main-content" aria-hidden="true">
+    <!-- -----------------------------------------------------------------------
+         HERO COLETIVO
+         ----------------------------------------------------------------------- -->
+    <section class="hero-section reveal">
+      <div class="hero-emblem" aria-hidden="true">
+        <svg viewBox="0 0 180 56" width="180" height="56" fill="none">
+          <line x1="10" y1="26" x2="62" y2="26" stroke="#c69135" stroke-width="1" stroke-opacity="0.65" />
+          <line x1="118" y1="26" x2="170" y2="26" stroke="#c69135" stroke-width="1" stroke-opacity="0.65" />
+          <circle cx="62" cy="26" r="2.2" fill="#9f1f2c" />
+          <circle cx="118" cy="26" r="2.2" fill="#9f1f2c" />
+          <path d="M90 6 L94 19.5 L108 24 L94 28.5 L90 42 L86 28.5 L72 24 L86 19.5 Z" fill="#c69135" />
+          <circle cx="90" cy="24" r="3" fill="#fffcf5" />
+          <path d="M66 47 Q78 42 90 47 T114 47" stroke="#1f4d3a" stroke-width="1.4" stroke-linecap="round" opacity="0.65" />
+        </svg>
+      </div>
+
+      <p class="hero-kicker">Dia 24 · Dos vossos Aluviões de Engenharia Informática</p>
+      <h1 class="hero-title">Feliz Natal, CF!</h1>
+      <p class="hero-lead">
+        Juntámo-nos todos para vos fazer um cantinho nosso, cheio de gratidão, fotos da Faina,
+        jantares, momentos com os patrões e pequenas dedicatórias vindas do coração.
+        Desçam com calma — lá no fundo espera-vos a última surpresa.
+      </p>
+
+      <div class="hero-actions">
+        <button id="extra-snow-btn" class="btn-pill btn-snow" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">❄</span>
+          <span class="btn-label">Neve Extra</span>
+        </button>
+        <a href="#carta-section" class="btn-pill btn-pine">
+          Abrir a nossa carta
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+
+      <nav class="quick-nav" aria-label="Atalhos das secções">
+        <a href="#carta-section">A Nossa Carta</a>
+        <span aria-hidden="true">·</span>
+        <a href="#galeria-section">Mural de Fotos</a>
+        <span aria-hidden="true">·</span>
+        <a href="#dedicatorias-section">Mensagens de Natal</a>
+        <span aria-hidden="true">·</span>
+        <a href="#surpresa-section">Surpresa Final</a>
+      </nav>
+
+      <p class="hero-micro-tip">
+        Dica: passem o rato pela neve, toquem nas luzinhas do topo e cliquem em zonas vazias para soltar faíscas douradas.
+      </p>
+    </section>
+
+    <!-- -----------------------------------------------------------------------
+         2. A NOSSA CARTA PARA A CF (EDITÁVEL EM dados/config.js)
+         ----------------------------------------------------------------------- -->
+    <section id="carta-section" class="section reveal" aria-labelledby="carta-heading">
+      <div class="section-header">
+        <span class="section-eyebrow">De todos nós, para vocês</span>
+        <h2 id="carta-heading" class="section-title">A nossa carta de Natal</h2>
+        <p class="section-desc">
+          Toquem no selo de cera para abrir o postal e ler o que escrevemos para a CF.
+        </p>
+      </div>
+
+      <div class="letter-scene">
+        <div id="letter-card" class="letter-card" role="region" aria-label="Postal de Natal para a CF">
+          <!-- Frente fechada compacta -->
+          <div class="letter-face letter-front">
+            <span class="neve-pousada" aria-hidden="true"></span>
+            <div class="airmail-frame">
+              <div class="postcard-inner">
+                <div class="postcard-stamp-group" aria-hidden="true">
+                  <div class="postmark-ring">
+                    <span>AVEIRO</span>
+                    <small>24 · 12</small>
+                  </div>
+                  <div class="postcard-stamp">
+                    <span class="stamp-star">✦</span>
+                    <span class="stamp-city">CF</span>
+                    <span class="stamp-course">EI · UA</span>
+                  </div>
+                </div>
+
+                <div class="postcard-center">
+                  <p class="postcard-to">Para a nossa querida CF</p>
+                  <p class="postcard-sub">
+                    Uma mensagem escrita em conjunto por todos os vossos aluviões
+                  </p>
+
+                  <button
+                    id="open-letter-btn"
+                    class="wax-seal-btn"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="letter-back-content"
+                  >
+                    <span class="wax-seal" aria-hidden="true">
+                      <span class="wax-seal-inner">✦</span>
+                    </span>
+                    <span class="wax-seal-label">Abrir Postal</span>
+                  </button>
+                </div>
+
+                <div class="postcard-footer" aria-hidden="true">
+                  <span>Correio Especial de Natal</span>
+                  <span>✦</span>
+                  <span>Comissão de Faina</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Verso aberto (preenchido a partir de dados/config.js) -->
+          <div id="letter-back-content" class="letter-face letter-back" aria-hidden="true">
+            <div class="paper-sheet">
+              <div class="paper-header">
+                <span id="letter-date" class="paper-date">Aveiro, 24 de Dezembro</span>
+                <span class="paper-ornament" aria-hidden="true">❦</span>
+              </div>
+
+              <p id="letter-greeting" class="letter-greeting">Querida Comissão de Faina,</p>
+
+              <div id="letter-body" class="letter-body">
+                <p class="letter-dropcap">
+                  Chegámos ao Dia 24 e queríamos fazer-vos algo diferente: um cantinho nosso,
+                  construído em conjunto por todos os vossos aluviões, para vos agradecer por tudo
+                  o que fizeram por nós neste semestre em Aveiro.
+                </p>
+              </div>
+
+              <div class="letter-signature-block">
+                <p id="letter-closing" class="letter-closing">Com todo o carinho,</p>
+                <p id="letter-signature" class="letter-signature">Os vossos Aluviões de EI</p>
+              </div>
+
+              <div class="paper-actions">
+                <button id="close-letter-btn" class="btn-text-red" type="button">
+                  ↩ Voltar a fechar o postal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -----------------------------------------------------------------------
+         3. MURAL DE FOTOS DA FAINA (MURAL POLAROID POR DEFEITO + CARROSSEL)
+         Contribuições: dados/fotos.js e pasta fotos/
+         ----------------------------------------------------------------------- -->
+    <section id="galeria-section" class="section reveal" aria-labelledby="galeria-heading">
+      <div class="album-mat">
+        <div class="section-header">
+          <h2 id="galeria-heading" class="section-title">Mural de Fotos</h2>
+          <p class="section-desc">
+            Um mural vivo construído por todos nós. Cliquem numa foto para a verem em grande.
+          </p>
+        </div>
+
+        <!-- Barra principal: vista + botão Adicionar Foto -->
+        <div class="gallery-toolbar">
+          <div class="view-toggle" role="group" aria-label="Modo de visualização do mural">
+            <button
+              id="view-wall-btn"
+              class="view-toggle-btn is-active"
+              type="button"
+              aria-pressed="true"
+            >
+              Mural Polaroid
+            </button>
+            <button
+              id="view-carousel-btn"
+              class="view-toggle-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              Carrossel
+            </button>
+          </div>
+
+          <button
+            id="slideshow-toggle-btn"
+            class="btn-pill btn-small btn-outline-pine"
+            type="button"
+            aria-pressed="false"
+            hidden
+          >
+            <span id="slideshow-icon" aria-hidden="true">❚❚</span>
+            <span id="slideshow-label">Pausar</span>
+          </button>
+
+          <!-- Só aparece em index.html?editar -->
+          <button id="open-add-photo-btn" class="btn-pill btn-small btn-add-gold" type="button" hidden>
+            <span aria-hidden="true">＋</span>
+            <span>Adicionar Foto</span>
+          </button>
+        </div>
+
+        <!-- MODO PADRÃO: MURAL POLAROID -->
+        <div id="wall-view" class="wall-view"></div>
+
+        <!-- MODO 2: CARROSSEL POLAROID -->
+        <div id="carousel-view" class="carousel-view" hidden>
+          <div class="carousel-stage">
+            <button
+              id="carousel-prev"
+              class="carousel-arrow carousel-arrow-prev"
+              type="button"
+              aria-label="Foto anterior"
+            >
+              ‹
+            </button>
+
+            <div
+              id="carousel-viewport"
+              class="carousel-viewport"
+              tabindex="0"
+              aria-label="Galeria de fotografias — usa as setas ou arrasta para navegar"
+            >
+              <div id="carousel-track" class="carousel-track"></div>
+            </div>
+
+            <button
+              id="carousel-next"
+              class="carousel-arrow carousel-arrow-next"
+              type="button"
+              aria-label="Foto seguinte"
+            >
+              ›
+            </button>
+          </div>
+
+          <div class="carousel-meta">
+            <span id="carousel-counter" class="carousel-counter">1 / 4</span>
+            <div class="progress-track" aria-hidden="true">
+              <div id="slideshow-progress" class="progress-fill"></div>
+            </div>
+            <span class="carousel-hint">Clica na foto para ampliar</span>
+          </div>
+
+          <div id="carousel-thumbs" class="carousel-thumbs" role="tablist" aria-label="Escolher fotografia"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transição em ecrã inteiro com as fotos dos aluviões com a CF (fotos e legendas em dados/momentos.js) -->
+    <section id="momentos-section" class="momentos" aria-label="Momentos de alguns de nós com vocês">
+      <div class="momentos-palco">
+        <div class="momentos-onda o1"></div>
+        <div class="momentos-onda o2"></div>
+        <div class="momentos-onda o3">
+          <h2 class="momentos-titulo">
+            <span><i>Momentos</i></span>
+            <span><i>de alguns de nós</i></span>
+            <span class="com-voces"><i>com vocês</i></span>
+          </h2>
+          <div class="momentos-fotos"></div>
+          <div class="momentos-barras" aria-hidden="true"></div>
+          <p class="momentos-fim">Obrigado por cada um deles.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- -----------------------------------------------------------------------
+         4. MURAL DE DEDICATÓRIAS DOS ALUVIÕES (SUBSTITUI A ÁRVORE)
+         Contribuições: dados/dedicatorias.js
+         ----------------------------------------------------------------------- -->
+    <section id="dedicatorias-section" class="section reveal" aria-labelledby="dedicatorias-heading">
+      <div class="pine-alcove com-neve">
+        <span class="neve-pousada" aria-hidden="true"></span>
+        <div class="section-header section-header-light">
+          <span class="section-eyebrow eyebrow-gold">Mensagens de Natal para a CF</span>
+          <h2 id="dedicatorias-heading" class="section-title title-light">Votos dos Aluviões</h2>
+          <p class="section-desc desc-light">
+            Pequenas mensagens e desejos de Feliz Natal escritos pelos vossos aluviões.
+          </p>
+        </div>
+
+        <div id="dedicatorias-grid" class="dedicatorias-grid"></div>
+      </div>
+    </section>
+
+    <!-- -----------------------------------------------------------------------
+         5. A SURPRESA FINAL — JOGO MODIFICADO DE FIVE NIGHTS AT FREDDY'S
+         Link configurável em dados/config.js -> surpresaFinal.linkTransferencia
+         ----------------------------------------------------------------------- -->
+    <section id="surpresa-section" class="section reveal" aria-labelledby="surpresa-heading">
+      <div class="surprise-moldura com-neve">
+      <span class="neve-pousada" aria-hidden="true"></span>
+      <div class="surprise-card">
+        <div class="surprise-card-glow" aria-hidden="true"></div>
+
+        <div id="surprise-sealed" class="surprise-state surprise-sealed">
+          <div class="surprise-seal-icon" aria-hidden="true">🎁</div>
+          <span class="section-eyebrow eyebrow-gold">Antes de fecharem o postal...</span>
+          <h2 id="surpresa-heading" class="section-title title-light surprise-title">
+            A Surpresa Final
+          </h2>
+          <p class="surprise-teaser">
+            Guardámos o melhor (ou o mais assustador...) para o fim.
+            Estão preparados para descobrir o que escondemos no fundo deste Calendário de Advento?
+          </p>
+
+          <button id="reveal-surprise-btn" class="btn-reveal-surprise" type="button">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span aria-hidden="true">✦</span>
+            <span>Revelar Surpresa Final</span>
+            <span aria-hidden="true">✦</span>
+          </button>
+        </div>
+
+        <div id="surprise-content" class="surprise-state surprise-content" hidden aria-live="polite">
+          <span id="surprise-badge" class="surprise-badge">Edição Especial · Natal</span>
+          <h2 id="surprise-game-title" class="surprise-game-title">
+            Five Nights at DETI
+          </h2>
+          <p id="surprise-game-subtitle" class="surprise-game-subtitle">
+            A última prenda do Dia 24
+          </p>
+
+          <div class="surprise-divider" aria-hidden="true">
+            <span></span>
+            <i>✦</i>
+            <span></span>
+          </div>
+
+          <p id="surprise-game-note" class="surprise-game-note">
+            Para as noites em que vos apetece tudo menos dormir... feito com muito carinho pelos vossos aluviões!
+            Sobrevivam até às 6h da manhã — boa sorte!
+          </p>
+
+          <div class="download-buttons">
+            <a
+              id="download-game-btn"
+              class="btn-download-game"
+              href="[COLAR_AQUI_O_LINK_DE_TRANSFERENCIA]"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" />
+                <path d="M7 10l5 5 5-5" />
+                <path d="M5 20h14" />
+              </svg>
+              <span id="download-game-label">Transferir para Windows</span>
+            </a>
+
+            <a
+              id="download-game-mac-btn"
+              class="btn-download-game btn-download-mac"
+              href=""
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" />
+                <path d="M7 10l5 5 5-5" />
+                <path d="M5 20h14" />
+              </svg>
+              <span id="download-game-mac-label">Transferir para macOS</span>
+            </a>
+          </div>
+
+          <p id="download-helper-note" class="download-helper-note" hidden>
+            Ainda falta colar o link real do jogo! Abrimos o ficheiro <code>dados/config.js</code> e
+            substituímos <code>[COLAR_AQUI_O_LINK_DE_TRANSFERENCIA]</code> em
+            <code>surpresaFinal.linkTransferencia</code>.
+          </p>
+
+          <p class="surprise-footnote">
+            <strong>Windows:</strong> extrai o <code>.zip</code> e abre <code>Five Nights at DETI.exe</code> (lê o <code>README.txt</code>).<br />
+            <strong>macOS:</strong> extrai o <code>.zip</code> no Mac e abre <code>Five Nights at DETI.app</code> (se bloquear, vê o <code>LE-ME-macOS.txt</code>).<br />
+            <em>(Conselho dos vossos aluviões: joguem com a luz acesa... ou não.)</em>
+          </p>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- BOTÃO PARA O CALENDÁRIO DE ADVENTO (página #prendas, mais abaixo) -->
+    <section class="todas-prendas reveal">
+      <p class="todas-prendas-texto">E antes desta houve muitas outras. Querem revê-las?</p>
+      <a href="#prendas" class="btn-pill btn-pine">Ver todas as prendas <span aria-hidden="true">→</span></a>
+    </section>
+
+    <!-- RODAPÉ (sem .reveal para estar sempre 100% nítido) -->
+    <footer class="site-footer">
+      <p class="footer-wish">Feliz Natal e um Ano Novo brilhante, CF!</p>
+      <p class="footer-sub">Feito em conjunto pelos vossos Aluviões de EI · Universidade de Aveiro</p>
+      <button id="rewrap-btn" class="btn-text-red footer-rewrap" type="button">
+        ✉ Voltar a fechar a prenda
+      </button>
+    </footer>
+
+    <!-- COSTA NOVA — onde o moliceiro chega; as janelas acendem-se com initVila(), em script.js -->
+    <div id="vila-fim" class="vila-fim" aria-hidden="true">
+      <div class="vila-rua">
+        <picture>
+          <source media="(max-width: 640px)" srcset="assets/enfeites/costa-nova-rua-mini.svg" width="430" height="222" />
+          <img src="assets/enfeites/costa-nova-rua.svg" alt="" width="1400" height="222" />
+        </picture>
+        <picture class="vila-luzes">
+          <source media="(max-width: 640px)" srcset="assets/enfeites/costa-nova-rua-mini-luzes.svg" width="430" height="222" />
+          <img src="assets/enfeites/costa-nova-rua-luzes.svg" alt="" width="1400" height="222" />
+        </picture>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       PÁGINA "PRENDAS" — CALENDÁRIO DE ADVENTO (abre com #prendas, sem mudar de separador)
+       Conteúdo editável em dados/prendas.js
+       ========================================================================= -->
+  <main id="prendas-page" class="main-content" hidden>
+    <section class="hero-section advento-hero">
+      <div class="hero-emblem" aria-hidden="true">
+        <svg viewBox="0 0 180 56" width="180" height="56" fill="none">
+          <line x1="10" y1="26" x2="62" y2="26" stroke="#c69135" stroke-width="1" stroke-opacity="0.65" />
+          <line x1="118" y1="26" x2="170" y2="26" stroke="#c69135" stroke-width="1" stroke-opacity="0.65" />
+          <circle cx="62" cy="26" r="2.2" fill="#9f1f2c" />
+          <circle cx="118" cy="26" r="2.2" fill="#9f1f2c" />
+          <path d="M90 6 L94 19.5 L108 24 L94 28.5 L90 42 L86 28.5 L72 24 L86 19.5 Z" fill="#c69135" />
+          <circle cx="90" cy="24" r="3" fill="#fffcf5" />
+          <path d="M66 47 Q78 42 90 47 T114 47" stroke="#1f4d3a" stroke-width="1.4" stroke-linecap="round" opacity="0.65" />
+        </svg>
+      </div>
+      <p class="hero-kicker">Advento da Faina · 2026</p>
+      <h1 class="hero-title">As nossas prendas</h1>
+      <p class="hero-lead">
+        Uma portinha por cada prenda, do primeiro dia de dezembro até ao Natal.
+        Toquem num número para ver a prenda desse dia e quem a fez.
+      </p>
+      <div class="hero-actions">
+        <button id="toggle-all-btn" class="btn-pill btn-pine" type="button">Abrir todas as portinhas</button>
+        <button class="btn-pill btn-snow" type="button" data-voltar><span aria-hidden="true">←</span> Voltar à página inicial</button>
+      </div>
+    </section>
+
+    <section class="pine-alcove advento-casa com-neve" aria-label="Calendário de Advento">
+      <span class="neve-pousada" aria-hidden="true"></span>
+      <div id="advento-grid" class="advento-grid"></div>
+    </section>
+
+    <footer class="site-footer advento-footer">
+      <p class="footer-wish">Um curso, uma família, Informática</p>
+      <p class="footer-sub">Feito em conjunto pelos vossos Aluviões de EI · Universidade de Aveiro</p>
+      <button class="btn-text-red" type="button" data-voltar>← Voltar à página inicial</button>
+    </footer>
+  </main>
+
+  <!-- =========================================================================
+       CARTÃO COM OS DETALHES DE CADA PRENDA
+       ========================================================================= -->
+  <div id="prenda-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="prenda-nome" hidden>
+    <div class="modal-backdrop" data-fechar></div>
+    <div class="modal-sheet prenda-sheet">
+      <button id="prenda-fechar" class="modal-close" type="button" aria-label="Fechar" data-fechar>×</button>
+
+      <div class="prenda-topo">
+        <span class="prenda-selo" aria-hidden="true"><span id="prenda-selo-num"></span></span>
+        <span id="prenda-data" class="section-eyebrow"></span>
+      </div>
+      <h2 id="prenda-nome" class="modal-title prenda-nome"></h2>
+      <p id="prenda-descricao" class="prenda-descricao"></p>
+
+      <div id="prenda-autores-bloco" class="prenda-autores-bloco">
+        <span class="prenda-autores-label">Feito por</span>
+        <ul id="prenda-autores" class="prenda-autores"></ul>
+      </div>
+
+      <div id="prenda-links" class="prenda-links">
+        <a id="prenda-github" class="btn-pill btn-small btn-pine" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>
+          Ver no GitHub
+        </a>
+      </div>
+
+      <nav class="prenda-nav" aria-label="Outras prendas">
+        <button id="prenda-anterior" class="btn-text-red" type="button">‹ Dia anterior</button>
+        <button id="prenda-seguinte" class="btn-text-red" type="button">Dia seguinte ›</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 1: ADICIONAR FOTO AO MURAL (PRÉ-VISUALIZAÇÃO + CÓDIGO GITHUB)
+       ========================================================================= -->
+  <div id="add-photo-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="add-photo-title" hidden>
+    <div class="modal-backdrop" data-close-modal="add-photo-modal"></div>
+    <div class="modal-sheet">
+      <button class="modal-close" type="button" aria-label="Fechar janela" data-close-modal="add-photo-modal">×</button>
+
+      <span class="section-eyebrow">Contribuir para o mural</span>
+      <h2 id="add-photo-title" class="modal-title">Adicionar Foto</h2>
+      <p class="modal-intro">
+        Escolhe uma foto para a ver logo no mural em <strong>pré-visualização local</strong> e gerar
+        o excerto pronto a colar em <code>dados/fotos.js</code> no GitHub.
+      </p>
+
+      <form id="add-photo-form" class="contrib-form">
+        <div class="form-group">
+          <label for="photo-file-input">Fotografia do dispositivo</label>
+          <input id="photo-file-input" type="file" accept="image/*" />
+          <div id="photo-preview-box" class="photo-preview-box" hidden>
+            <img id="photo-preview-img" src="" alt="Pré-visualização da foto selecionada" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="photo-path-input">Ou caminho da imagem no GitHub (ex.: fotos/jantar1.jpg)</label>
+          <input id="photo-path-input" type="text" placeholder="fotos/jantar1.jpg" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="photo-category-input">Categoria</label>
+            <select id="photo-category-input">
+              <option value="faina">Faina</option>
+              <option value="jantares">Jantares</option>
+              <option value="patroes">Com os Patrões</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="photo-date-input">Momento / Data (opcional)</label>
+            <input id="photo-date-input" type="text" placeholder="Ex.: Jantar de Dezembro" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="photo-caption-input">Legenda</label>
+          <input id="photo-caption-input" type="text" required placeholder="Escreve uma legenda curtinha..." />
+        </div>
+
+        <div class="form-group">
+          <label for="photo-author-input">O teu nome (opcional)</label>
+          <input id="photo-author-input" type="text" placeholder="Ex.: David, Benny, Maria..." />
+        </div>
+
+        <p id="photo-form-error" class="form-error" hidden></p>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-pill btn-pine">Adicionar ao mural e gerar código</button>
+        </div>
+      </form>
+
+      <div id="photo-github-result" class="github-result" hidden>
+        <p class="github-result-title">✓ Foto adicionada em pré-visualização!</p>
+        <p class="github-result-desc">
+          Para ficar visível para todos no GitHub: faz upload da imagem para a pasta
+          <code>fotos/</code> e cola este bloco no fim de <code>dados/fotos.js</code>:
+        </p>
+        <div class="snippet-box">
+          <pre id="photo-snippet-code"></pre>
+        </div>
+        <div class="github-result-actions">
+          <button id="copy-photo-snippet-btn" class="btn-pill btn-small btn-add-gold" type="button">
+            Copiar código
+          </button>
+          <a id="photo-github-link" class="btn-pill btn-small btn-outline-pine" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            Abrir dados/fotos.js no GitHub ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: DEIXAR DEDICATÓRIA PARA A CF
+       ========================================================================= -->
+  <div id="add-note-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="add-note-title" hidden>
+    <div class="modal-backdrop" data-close-modal="add-note-modal"></div>
+    <div class="modal-sheet">
+      <button class="modal-close" type="button" aria-label="Fechar janela" data-close-modal="add-note-modal">×</button>
+
+      <span class="section-eyebrow">Palavras dos Aluviões</span>
+      <h2 id="add-note-title" class="modal-title">Deixar a minha dedicatória</h2>
+      <p class="modal-intro">
+        Escreve um agradecimento ou memória para a CF. Fica logo visível no mural em
+        <strong>pré-visualização local</strong> e gera o bloco pronto a colar em
+        <code>dados/dedicatorias.js</code> no GitHub.
+      </p>
+
+      <form id="add-note-form" class="contrib-form">
+        <div class="form-group">
+          <label for="note-message-input">Mensagem para a CF</label>
+          <textarea
+            id="note-message-input"
+            rows="4"
+            required
+            placeholder="Escreve aqui a tua mensagem para a nossa querida CF..."
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="note-name-input">Assinar (opcional — deixa em branco para ficar anónimo)</label>
+          <input id="note-name-input" type="text" placeholder="Ex.: Aluvião João (ou deixa vazio)" />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-pill btn-pine">Publicar no mural e gerar código</button>
+        </div>
+      </form>
+
+      <div id="note-github-result" class="github-result" hidden>
+        <p class="github-result-title">✓ Dedicatória adicionada em pré-visualização!</p>
+        <p class="github-result-desc">
+          Para ficar publicada para todos, cola este bloco no fim de <code>dados/dedicatorias.js</code> no GitHub:
+        </p>
+        <div class="snippet-box">
+          <pre id="note-snippet-code"></pre>
+        </div>
+        <div class="github-result-actions">
+          <button id="copy-note-snippet-btn" class="btn-pill btn-small btn-add-gold" type="button">
+            Copiar código
+          </button>
+          <a id="note-github-link" class="btn-pill btn-small btn-outline-pine" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            Abrir dados/dedicatorias.js no GitHub ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MOLICEIRO — navega da esquerda para a direita à medida que se desce na página
+       ========================================================================= -->
+  <div class="ria" aria-hidden="true">
+    <div id="moliceiro" class="moliceiro">
+      <svg viewBox="0 0 120 66" fill="none">
+        <defs>
+          <clipPath id="casco"><path d="M12 36C13 52 22 62 38 62H82C99 62 110 49 111 28C111 20 107 14 100 13C104 21 102 32 95 39C90 44 85 45 78 45H38C28 45 23 42 21 34C18 31 12 31 12 36Z" /></clipPath>
+          <radialGradient id="brilho-lanterna"><stop offset="0" stop-color="#ff5a4d" stop-opacity=".85" /><stop offset=".4" stop-color="#e5322f" stop-opacity=".38" /><stop offset="1" stop-color="#e5322f" stop-opacity="0" /></radialGradient>
+        </defs>
+        <path d="M53 46V6" stroke="#8f621b" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M55 10C67 11 78 20 81 38L55 41Z" fill="#153528" stroke="#ebca82" stroke-width="1.3" stroke-linejoin="round" />
+        <path d="M62 23l1.8 4 4.2.4-3.2 2.8 1 4.2-3.8-2.2-3.7 2.2.9-4.2-3.2-2.8 4.3-.4z" fill="#ebca82" />
+        <!-- Gabão vazio, de pé dentro do barco (o casco, desenhado a seguir, tapa-lhe a bainha) -->
+        <g class="moliceiro-gabao" stroke="#cdbb93" stroke-width=".7" stroke-linejoin="round">
+          <path d="M40 27C34 28 31 35 28.5 50H51.5C49 35 46 28 40 27Z" fill="#151418" />
+          <path d="M40 38V50" stroke-opacity=".5" />
+          <path d="M40 27.5C34.5 28 31.4 32 30.6 39Q35.5 41.6 40 40.3Q44.5 41.6 49.4 39C48.6 32 45.5 28 40 27.5Z" fill="#26242b" />
+          <path d="M40 19.6C35.7 19.6 33.9 23.4 34.4 28C36.3 30.9 43.7 30.9 45.6 28C46.1 23.4 44.3 19.6 40 19.6Z" fill="#26242b" />
+          <ellipse cx="40" cy="25.5" rx="3.3" ry="3.9" fill="#050506" stroke-opacity=".55" />
+          <circle cx="40" cy="31.3" r="1" fill="#ebca82" stroke="none" />
+        </g>
+        <g clip-path="url(#casco)">
+          <path d="M0 0H120V66H0Z" fill="#7a4a26" />
+          <path d="M0 55.5Q60 58 120 52V66H0Z" fill="#5a3419" />
+          <path d="M8 34C14 50 24 51 38 51H80C98 51 106 36 105 10" stroke="#ebca82" stroke-width="2.6" />
+        </g>
+        <path d="M12 36C13 52 22 62 38 62H82C99 62 110 49 111 28C111 20 107 14 100 13C104 21 102 32 95 39C90 44 85 45 78 45H38C28 45 23 42 21 34C18 31 12 31 12 36Z" stroke="#b98752" stroke-width="1.3" stroke-linejoin="round" />
+        <path d="M53 6Q82 20 101 13M53 6Q36 25 17 32" stroke="#a98a55" stroke-width=".9" />
+        <g class="moliceiro-luzes">
+          <circle cx="65" cy="11.5" r="2.2" fill="#c42e3c" />
+          <circle cx="78" cy="15" r="2.2" fill="#f4cb6e" />
+          <circle cx="91" cy="15.5" r="2.2" fill="#2d8a61" />
+          <circle cx="44" cy="16" r="2.2" fill="#2d8a61" />
+          <circle cx="31.5" cy="25.3" r="2.2" fill="#f4cb6e" />
+          <circle cx="24" cy="29.5" r="2.2" fill="#c42e3c" />
+        </g>
+        <g class="moliceiro-lanterna">
+          <circle cx="97" cy="25" r="15" fill="url(#brilho-lanterna)" />
+          <path d="M100 13L97 18" stroke="#3a2413" stroke-width="1.1" stroke-linecap="round" />
+          <path d="M94.2 19.5L97 17.5L99.8 19.5ZM94.2 29.5H99.8V31H94.2Z" fill="#3a2413" stroke="#ebca82" stroke-width=".5" />
+          <rect x="94.6" y="19.6" width="4.8" height="9.8" rx="1" fill="#ff3b33" stroke="#ebca82" stroke-width=".6" />
+          <ellipse cx="97" cy="25" rx="1.1" ry="2.4" fill="#ffe0b0" />
+        </g>
+        <path d="M53 0l1.5 3.7 3.8.8-3 2.3.6 3.7L53 8.5l-2.9 2 .6-3.7-3-2.3 3.8-.8z" fill="#ebca82" stroke="#8f621b" stroke-width=".7" />
+      </svg>
+    </div>
+    <div class="ria-agua"></div>
+  </div>
+
+  <!-- =========================================================================
+       LEITOR DE MÚSICA FIXO
+       Coloca o ficheiro "musica-natal.mp3" na mesma pasta do index.html
+       ========================================================================= -->
+  <audio id="bg-music" src="assets/audio/musica-natal.mp3" loop preload="auto"></audio>
+
+  <aside id="music-player" class="music-player" aria-label="Leitor de música de Natal">
+    <button
+      id="music-toggle-btn"
+      class="music-play-btn"
+      type="button"
+      aria-label="Reproduzir música de Natal"
+      title="Tocar / Pausar música"
+    >
+      <span id="music-icon-play" class="music-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <path d="M8 5.5v13l11-6.5L8 5.5z" />
+        </svg>
+      </span>
+      <span id="music-icon-pause" class="music-icon" hidden aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <rect x="6.5" y="5" width="4" height="14" rx="1" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1" />
+        </svg>
+      </span>
+    </button>
+
+    <div class="music-info">
+      <div class="music-title-row">
+        <span class="music-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+        <div class="music-title-marquee">
+          <span id="music-title" class="music-title">Música de Natal</span>
+        </div>
+      </div>
+      <span id="music-status" class="music-status">Pronta para tocar</span>
+    </div>
+
+    <div class="music-volume-wrap">
+      <button id="music-mute-btn" class="music-mute-btn" type="button" aria-label="Silenciar música">
+        <svg id="vol-icon-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M19 5a9.5 9.5 0 0 1 0 14" />
+        </svg>
+        <svg id="vol-icon-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+          <line x1="16" y1="9" x2="22" y2="15" />
+        </svg>
+      </button>
+
+      <input
+        id="music-volume"
+        class="music-volume-slider"
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value="0.45"
+        aria-label="Volume da música de Natal"
+      />
+    </div>
+  </aside>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Fotografia ampliada" hidden>
+    <div id="lightbox-backdrop" class="lightbox-backdrop"></div>
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Fechar imagem">×</button>
+    <button id="lightbox-prev" class="lightbox-nav lightbox-prev" type="button" aria-label="Fotografia anterior">‹</button>
+
+    <figure id="lightbox-figure" class="lightbox-figure">
+      <div class="lightbox-image-frame">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+      <figcaption class="lightbox-caption-wrap">
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+        <div class="lightbox-meta">
+          <span id="lightbox-date" class="lightbox-date"></span>
+          <span id="lightbox-author" class="lightbox-author"></span>
+          <span id="lightbox-counter" class="lightbox-counter"></span>
+        </div>
+      </figcaption>
+    </figure>
+
+    <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button" aria-label="Fotografia seguinte">›</button>
+  </div>
+</body>
+</html>
